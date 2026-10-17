@@ -8,7 +8,13 @@ module.exports.listingSchema=Joi.object({
         country: Joi.string().required(),
         price: Joi.number().required().min(0),
         image: Joi.string().allow("",null),
+        images: Joi.array().allow("", null),
+        imageCategories: Joi.array().items(Joi.string()).allow("", null),
         category: Joi.allow(""),
+        bedrooms: Joi.number().allow("", null).min(0),
+        furnishing: Joi.string().allow("", null),
+        amenities: Joi.array().items(Joi.string()).allow("", null),
+        highlights: Joi.array().items(Joi.string()).allow("", null)
     }).required()
 });
 

@@ -30,7 +30,17 @@ const userSchema = new Schema({
     verificationToken: String,
     verificationTokenExpires: Date,
     resetPasswordToken: String,
-    resetPasswordExpires: Date
+    resetPasswordExpires: Date,
+    searchHistory: [String],
+    viewedProperties: [{
+        type: Schema.Types.ObjectId,
+        ref: "Listing"
+    }],
+    preferences: {
+        maxBudget: Number,
+        preferredLocation: String,
+        category: Number
+    }
 });
 
 // Virtual for full name

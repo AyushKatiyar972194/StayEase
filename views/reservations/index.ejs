@@ -14,15 +14,28 @@
           <% reservations.forEach(reservation => { %>
             <div class="col-md-6 col-xl-4">
               <div class="card h-100 shadow-sm border-0">
-                <img src="<%= reservation.listing.image.url || reservation.listing.image %>"
-                  class="card-img-top rounded-top" 
-                  alt="<%= reservation.listing.title %>"
-                  style="height: 220px; object-fit: cover;">
-                <div class="card-body d-flex flex-column">
-                  <h5 class="card-title fw-semibold mb-2"><%= reservation.listing.title %></h5>
-                  <p class="card-text text-muted mb-2">
-                    <i class="fas fa-map-marker-alt"></i> <%= reservation.listing.location %>
-                  </p>
+                <% if (reservation.listing) { %>
+                  <img src="<%= reservation.listing.image?.url || reservation.listing.image || '/images/placeholder.png' %>"
+                    class="card-img-top rounded-top" 
+                    alt="<%= reservation.listing.title %>"
+                    onerror="this.onerror=null;this.src='/images/placeholder.png';"
+                    style="height: 220px; object-fit: cover;">
+                  <div class="card-body d-flex flex-column">
+                    <h5 class="card-title fw-semibold mb-2"><%= reservation.listing.title %></h5>
+                    <p class="card-text text-muted mb-2">
+                      <i class="fas fa-map-marker-alt"></i> <%= reservation.listing.location || 'Location unavailable' %>
+                    </p>
+                <% } else { %>
+                  <img src="/images/placeholder.png"
+                    class="card-img-top rounded-top" 
+                    alt="Listing Unavailable"
+                    style="height: 220px; object-fit: cover;">
+                  <div class="card-body d-flex flex-column">
+                    <h5 class="card-title fw-semibold mb-2 text-muted">Property Unavailable</h5>
+                    <p class="card-text text-muted mb-2">
+                      <i class="fas fa-info-circle"></i> This property listing has been removed.
+                    </p>
+                <% } %>
                   <div class="booking-details mb-2">
                     <div class="row g-1">
                       <div class="col-6 small"><strong>Check-in:</strong> <%= new Date(reservation.checkIn).toLocaleDateString() %></div>
@@ -102,19 +115,13 @@ async function cancelReservation(reservationId) {
             }
 
             if(data.success) {
-                let message = 'Booking cancelled successfully.\n\n';
-                if (data.cancellationReason) {
-                    message += `Reason: ${data.cancellationReason}\n`;
-                }
+                let message = 'Booking Cancelled Successfully.\n\n';
                 if (data.refundAmount > 0) {
-                    message += `Refund amount: ₹${data.refundAmount.toLocaleString('en-IN')}\n`;
-                    message += `Refund status: ${data.refundStatus}\n`;
-                    if (data.refundStatus === 'pending') {
-                        message += '\nNote: Your refund is being processed. It may take 5-7 business days to reflect in your account.';
-                    }
-                }
-                if (data.cancellationFee > 0) {
-                    message += `Cancellation fee: ₹${data.cancellationFee.toLocaleString('en-IN')}`;
+                    message += `✓ Full Refund Amount: ₹${data.refundAmount.toLocaleString('en-IN')}\n`;
+                    message += `✓ Refund Status: Processing (Credited back to your original payment method in 5-7 business days).\n`;
+                } else {
+                    message += `• Policy Notice: As per policy, bookings cancelled after 1 hour are non-refundable.\n`;
+                    message += `• No additional payment is required from you.\n`;
                 }
                 alert(message);
                 window.location.reload();

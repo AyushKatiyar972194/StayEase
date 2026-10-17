@@ -108,7 +108,7 @@ body {
 <div class="container py-4">
   <!-- Header -->
   <div class="header-img-wrap">
-    <img src="<%= listing.image.url || listing.image %>" class="header-img w-100" alt="<%= listing.title %>">
+    <img src="<%= listing.image?.url || listing.image || '/images/placeholder.png' %>" class="header-img w-100" alt="<%= listing.title %>">
     <div class="header-gradient"></div>
     <div class="header-content">
       <h1 class="header-title"><%= listing.title %></h1>
@@ -118,6 +118,55 @@ body {
       </div>
     </div>
   </div>
+
+  <!-- Categorized Multi-Photo Gallery Section -->
+  <% 
+    const allPhotos = listing.allCategorizedImages || [];
+    const categoriesSet = new Set(allPhotos.map(p => p.category || 'Living Room'));
+    const uniqueCategories = Array.from(categoriesSet);
+  %>
+
+  <% if (allPhotos.length > 0) { %>
+    <div class="card border-0 shadow-sm rounded-4 my-4 p-4" style="background: #ffffff;">
+      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div>
+          <h4 class="fw-bold mb-0 text-dark">
+            <i class="fa-solid fa-camera-retro text-primary me-2"></i> Categorized Property Gallery
+          </h4>
+          <small class="text-muted">Browse photos tagged by room area (Living Room, Bedroom, Bathroom, Kitchen, Exterior, etc.)</small>
+        </div>
+        
+        <!-- Category Filter Pills -->
+        <div class="d-flex flex-wrap gap-1" id="gallery-category-pills">
+          <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold filter-gallery-btn active" data-cat="all">
+            All Photos (<%= allPhotos.length %>)
+          </button>
+          <% uniqueCategories.forEach(cat => { 
+               const count = allPhotos.filter(p => (p.category || 'Living Room') === cat).length;
+          %>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-semibold filter-gallery-btn" data-cat="<%= cat %>">
+              <%= cat %> (<%= count %>)
+            </button>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- Photo Grid -->
+      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3" id="gallery-grid">
+        <% allPhotos.forEach((photo, idx) => { %>
+          <div class="col gallery-item" data-category="<%= photo.category || 'Living Room' %>">
+            <div class="position-relative overflow-hidden rounded-3 shadow-sm h-100" style="min-height: 160px; background: #f8f9fa;">
+              <img src="<%= photo.url %>" class="w-100 h-100 rounded-3 gallery-img" alt="<%= photo.category %> photo" style="object-fit: cover; height: 160px; transition: transform 0.3s ease;" onerror="this.onerror=null;this.src='/images/placeholder.png';">
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 start-0 m-2 px-2 py-1 rounded-pill small">
+                <i class="fa-solid fa-tag me-1"></i><%= photo.category || 'Living Room' %>
+              </span>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  <% } %>
+
   <div class="row g-5">
     <!-- Main Content -->
     <div class="col-lg-7">
@@ -160,6 +209,51 @@ body {
           <p class="mb-0" style="font-size:1.13rem;line-height:1.7;"><%= listing.description %></p>
         </div>
       </div>
+
+      <!-- Property-Specific AI Assistant Widget -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: linear-gradient(135deg, #f0f4ff 0%, #ffffff 100%); border-left: 5px solid #6366f1 !important;">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center">
+              <span class="bg-primary text-white rounded-circle p-2 me-2 d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                <i class="fa-solid fa-robot"></i>
+              </span>
+              <div>
+                <h5 class="fw-bold mb-0 text-dark">Ask AI About This Property</h5>
+                <small class="text-muted">Instant answers grounded strictly in this listing's details</small>
+              </div>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">Factual AI</span>
+          </div>
+
+          <!-- Quick Suggestions -->
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill quick-q-btn" data-q="Does this property have parking?">
+              <i class="fa-solid fa-square-parking me-1"></i> Parking available?
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill quick-q-btn" data-q="Is this property furnished?">
+              <i class="fa-solid fa-couch me-1"></i> Furnishing status?
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill quick-q-btn" data-q="What are the main amenities and highlights?">
+              <i class="fa-solid fa-list-check me-1"></i> Amenities & highlights?
+            </button>
+          </div>
+
+          <!-- Response Box -->
+          <div id="ai-chat-box" class="p-3 bg-white rounded-3 border mb-3 d-none" style="font-size: 0.95rem;">
+            <div id="ai-chat-response" class="text-dark"></div>
+          </div>
+
+          <div class="input-group">
+            <input type="text" id="ai-chat-input" class="form-control border-light shadow-sm" placeholder="Ask a question (e.g. Does it have a balcony?)">
+            <button type="button" id="btn-ai-ask" class="btn btn-primary px-4 fw-semibold">
+              <span id="ai-ask-spinner" class="spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+              <i class="fa-solid fa-paper-plane me-1"></i> Ask AI
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Map Section -->
       <div class="mb-4">
         <h4 class="mb-3">Location</h4>
@@ -212,8 +306,13 @@ body {
                 </div>
               </div>
               <div class="mb-3">
-                <label for="comment" class="form-label">Your Review</label>
-                <textarea name="review[comment]" id="comment" class="form-control" rows="4" style="border-radius:0.75rem; background:#f4f6fa;" required></textarea>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label for="comment" class="form-label mb-0 fw-semibold">Your Review</label>
+                  <button type="button" id="btn-ai-enhance-review" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small">
+                    <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> AI Enhance Review
+                  </button>
+                </div>
+                <textarea name="review[comment]" id="comment" class="form-control" rows="4" style="border-radius:0.75rem; background:#f4f6fa;" placeholder="Share your experience (or type short notes and click 'AI Enhance Review')..." required></textarea>
                 <div class="invalid-feedback">Please share your experience.</div>
               </div>
               <button type="submit" class="btn btn-primary w-100 py-2" style="font-weight:600;">
@@ -238,6 +337,21 @@ body {
         </script>
         <% } %>
         <% if(listing.reviews.length > 0) { %>
+          <!-- AI Review Insights & Sentiment Summary -->
+          <div class="card border-0 shadow-sm rounded-4 mb-4 p-3 bg-white border-start border-primary border-4">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <h6 class="fw-bold mb-0 text-dark">
+                <i class="fa-solid fa-sparkles text-warning me-2"></i> AI Review Insights & Sentiment
+              </h6>
+              <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold"><i class="fa-solid fa-shield-check me-1"></i>Verified Reviews (<%= listing.reviews.length %>)</span>
+            </div>
+            <div id="ai-review-summary-box">
+              <p class="text-secondary small mb-0">
+                <i class="fa-solid fa-spinner fa-spin me-1 text-primary"></i> Analyzing guest feedback sentiment...
+              </p>
+            </div>
+          </div>
+
           <div class="row g-4">
             <% for(review of listing.reviews){ %>
               <div class="col-md-6">
@@ -273,13 +387,8 @@ body {
                       </span>
                       <span class="ms-2 text-dark fw-semibold">Rated: <%= review.rating %> / 5</span>
                     </div>
-                    <div class="mb-2 text-secondary fst-italic" style="font-size:1.13rem; line-height:1.7;">"
-                      <% for(let i=0;i<review.rating;i++){ %>
-                        <i class="fas fa-star"></i>
-                      <% } %>
-                      <% for(let i=review.rating;i<5;i++){ %>
-                        <i class="far fa-star"></i>
-                      <% } %>
+                    <div class="mb-2 text-dark fw-normal" style="font-size:1.05rem; line-height:1.6;">
+                      "<%= review.comment %>"
                     </div>
                   </div>
                 </div>
@@ -428,10 +537,10 @@ body {
                 throw new Error(data.error || data.details || 'Failed to create reservation');
             }
             const options = {
-                key: 'rzp_test_gi3G6jtIqXNtxv',
+                key: '<%= typeof razorpayKeyId !== "undefined" && razorpayKeyId ? razorpayKeyId : "" %>',
                 amount: data.amount,
                 currency: "INR",
-                name: "FortuneVila",
+                name: "StayEase",
                 description: "Reservation Payment",
                 order_id: data.orderId,
                 handler: async function (response) {
@@ -509,5 +618,174 @@ async function deleteListing(listingId) {
         }
     }
 }
+
+// Property-Specific AI Assistant Client Script
+document.addEventListener("DOMContentLoaded", function() {
+    const btnAiAsk = document.getElementById("btn-ai-ask");
+    const aiChatInput = document.getElementById("ai-chat-input");
+    const aiAskSpinner = document.getElementById("ai-ask-spinner");
+    const aiChatBox = document.getElementById("ai-chat-box");
+    const aiChatResponse = document.getElementById("ai-chat-response");
+    const quickQBtns = document.querySelectorAll(".quick-q-btn");
+    const listingId = "<%= listing._id %>";
+
+    async function sendPropertyQuestion(qText) {
+        if (!qText || !qText.trim()) return;
+
+        btnAiAsk.disabled = true;
+        aiAskSpinner.classList.remove("d-none");
+        aiChatBox.classList.remove("d-none");
+        aiChatResponse.innerHTML = `<div class="text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Consulting listing details...</div>`;
+
+        try {
+            const res = await fetch("/api/ai/property-chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    listingId: listingId,
+                    question: qText.trim()
+                })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                aiChatResponse.innerHTML = `<div class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i> ${data.message || "AI assistant is temporarily unavailable."}</div>`;
+                return;
+            }
+
+            aiChatResponse.innerHTML = `
+                <div class="mb-2"><strong>Q:</strong> <span class="text-secondary">${qText}</span></div>
+                <div><strong class="text-primary"><i class="fa-solid fa-robot me-1"></i> AI:</strong> <span class="text-dark">${data.answer}</span></div>
+            `;
+
+        } catch (err) {
+            console.error("Property Chat Failed:", err);
+            aiChatResponse.innerHTML = `<div class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i> AI assistant is temporarily unavailable.</div>`;
+        } finally {
+            btnAiAsk.disabled = false;
+            aiAskSpinner.classList.add("d-none");
+        }
+    }
+
+    if (btnAiAsk) {
+        btnAiAsk.addEventListener("click", function() {
+            sendPropertyQuestion(aiChatInput.value);
+        });
+    }
+
+    if (aiChatInput) {
+        aiChatInput.addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                sendPropertyQuestion(aiChatInput.value);
+            }
+        });
+    }
+
+    quickQBtns.forEach(btn => {
+        btn.addEventListener("click", function() {
+            const q = this.getAttribute("data-q");
+            if (aiChatInput) aiChatInput.value = q;
+            sendPropertyQuestion(q);
+        });
+    });
+
+    // Gallery Category Filter Logic
+    const filterBtns = document.querySelectorAll(".filter-gallery-btn");
+    const galleryItems = document.querySelectorAll(".gallery-item");
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener("click", function() {
+        filterBtns.forEach(b => {
+          b.classList.remove("btn-primary", "active");
+          b.classList.add("btn-outline-secondary");
+        });
+        this.classList.remove("btn-outline-secondary");
+        this.classList.add("btn-primary", "active");
+
+        const selectedCat = this.getAttribute("data-cat");
+
+        galleryItems.forEach(item => {
+          const itemCat = item.getAttribute("data-category");
+          if (selectedCat === "all" || itemCat === selectedCat) {
+            item.style.display = "block";
+          } else {
+            item.style.display = "none";
+          }
+        });
+      });
+    });
+
+    // AI Review Enhancer Script
+    const btnAiEnhanceReview = document.getElementById("btn-ai-enhance-review");
+    const commentInput = document.getElementById("comment");
+
+    if (btnAiEnhanceReview && commentInput) {
+      btnAiEnhanceReview.addEventListener("click", async function() {
+        const roughText = commentInput.value;
+        if (!roughText || !roughText.trim()) {
+          alert("Please type a few draft notes first (e.g., 'clean room, nice host, fast wifi')!");
+          return;
+        }
+
+        const selectedRatingInput = document.querySelector('input[name="review[rating]"]:checked');
+        const ratingVal = selectedRatingInput ? selectedRatingInput.value : 5;
+
+        btnAiEnhanceReview.disabled = true;
+        btnAiEnhanceReview.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Polishing...`;
+
+        try {
+          const res = await fetch("/api/ai/enhance-review", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({ notes: roughText, rating: ratingVal })
+          });
+
+          const data = await res.json();
+          if (data.enhancedComment) {
+            commentInput.value = data.enhancedComment;
+          } else {
+            const cap = roughText.trim().charAt(0).toUpperCase() + roughText.trim().slice(1);
+            commentInput.value = `I had a wonderful stay at this property! ${cap}. Overall, it was a great experience and I highly recommend it.`;
+          }
+        } catch (err) {
+          console.warn("AI Enhance Review client fallback:", err);
+          const cap = roughText.trim().charAt(0).toUpperCase() + roughText.trim().slice(1);
+          commentInput.value = `I had a wonderful stay at this property! ${cap}. Overall, it was a great experience and I highly recommend it.`;
+        } finally {
+          btnAiEnhanceReview.disabled = false;
+          btnAiEnhanceReview.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> AI Enhance Review`;
+        }
+      });
+    }
+
+    // AI Review Summary Auto Fetch
+    const aiReviewSummaryBox = document.getElementById("ai-review-summary-box");
+    if (aiReviewSummaryBox) {
+      fetch("/api/ai/summarize-reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: "<%= listing._id %>" })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.summary) {
+          aiReviewSummaryBox.innerHTML = `<p class="text-dark small mb-0"><i class="fa-solid fa-quote-left text-primary me-2"></i>${data.summary}</p>`;
+        } else {
+          aiReviewSummaryBox.innerHTML = `<p class="text-muted small mb-0">Guests consistently share valuable feedback for this property.</p>`;
+        }
+      })
+      .catch(err => {
+        console.error("Failed to load AI review summary:", err);
+        aiReviewSummaryBox.innerHTML = `<p class="text-muted small mb-0">Guests consistently share valuable feedback for this property.</p>`;
+      });
+    }
+});
 </script>
 </body>

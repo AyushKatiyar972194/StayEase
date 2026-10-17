@@ -48,7 +48,7 @@ async function signup(req, res) {
       to: registeredUser.email,
       from: process.env.EMAIL_USER,
       subject: 'Verify your email address',
-      text: `Welcome to FortuneVila! Please click on the following link to verify your email address:\n\n
+      text: `Welcome to StayEase! Please click on the following link to verify your email address:\n\n
         ${verificationUrl}\n\n
         This link will expire in 24 hours.\n`
     };
@@ -60,7 +60,7 @@ async function signup(req, res) {
       if (err) {
         return next(err);
       }
-      req.flash("success", "Welcome to FortuneVila! Please check your email to verify your account.");
+      req.flash("success", "Welcome to StayEase! Please check your email to verify your account.");
       res.redirect("/listings");
     });
   } catch (e) {
@@ -106,7 +106,7 @@ function login(req, res) {
   console.log('Login controller - Is authenticated:', req.isAuthenticated());
   console.log('Login controller - Session:', req.session);
   
-  req.flash("success", "Welcome back to FortuneVila!");
+  req.flash("success", "Welcome back to StayEase!");
   const redirectUrl = res.locals.redirectUrl || "/listings";
   console.log('Redirecting to:', redirectUrl);
   res.redirect(redirectUrl);

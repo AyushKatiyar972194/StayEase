@@ -194,6 +194,31 @@ async function createReservation(req, res) {
             });
         }
 
+        // Check for date overlap with active confirmed or recent pending reservations
+        const existingOverlap = await Reservation.findOne({
+            listing: listingId,
+            status: { $in: ['confirmed', 'pending'] },
+            checkIn: { $lt: dateValidation.checkOutDate },
+            checkOut: { $gt: dateValidation.checkInDate }
+        });
+
+        if (existingOverlap) {
+            if (existingOverlap.status === 'confirmed') {
+                return res.status(400).json({
+                    success: false,
+                    error: 'This property is already reserved for the selected dates. Please choose different dates.'
+                });
+            } else {
+                const pendingAgeMinutes = (new Date() - new Date(existingOverlap.createdAt)) / (1000 * 60);
+                if (pendingAgeMinutes < 10 && existingOverlap.user.toString() !== dbUser._id.toString()) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'Another guest is currently completing checkout for these dates. Please try again in a few minutes or choose different dates.'
+                    });
+                }
+            }
+        }
+
         // Create reservation in pending state
         const reservation = new Reservation({
             listing: listingId,
@@ -351,6 +376,30 @@ async function verifyPayment(req, res) {
                 return res.status(400).json({
                     success: false,
                     error: 'Payment verification failed: Amount mismatch'
+                });
+            }
+
+            // Strict Concurrency Allotment Guarantee: Verify no other confirmed booking overlaps
+            const doubleBookingCheck = await Reservation.findOne({
+                _id: { $ne: reservationId },
+                listing: reservation.listing,
+                status: 'confirmed',
+                checkIn: { $lt: reservation.checkOut },
+                checkOut: { $gt: reservation.checkIn }
+            });
+
+            if (doubleBookingCheck) {
+                console.error('Concurrency collision: Property booked by another user during payment verification', {
+                    reservationId,
+                    overlappingId: doubleBookingCheck._id
+                });
+                await Reservation.findByIdAndUpdate(reservationId, {
+                    status: 'failed',
+                    paymentError: 'Property was allotted to another user who completed payment first'
+                });
+                return res.status(409).json({
+                    success: false,
+                    error: 'This property was allotted to another guest who completed payment first for these dates. A full refund will be processed.'
                 });
             }
 
@@ -541,13 +590,15 @@ async function cancelReservation(req, res) {
         let cancellationReason = '';
         
         if (hoursSinceBooking <= 1) {
-            // Free cancellation within 1 hour
+            // Free cancellation within 1 hour - Full Refund
             refundAmount = reservation.totalPrice;
-            cancellationReason = 'Free cancellation within 1 hour of booking';
+            cancellationFee = 0;
+            cancellationReason = 'Cancelled within 1 hour (100% Refund Issued)';
         } else {
-            // No refund after 1 hour
+            // Cancellation after 1 hour - Non-Refundable
+            refundAmount = 0;
             cancellationFee = reservation.totalPrice;
-            cancellationReason = 'Cancellation after 1 hour of booking - No refund';
+            cancellationReason = 'Cancelled after 1 hour (Non-Refundable Policy Applied)';
         }
 
         // Update reservation status

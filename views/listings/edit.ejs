@@ -3,81 +3,149 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FortuneVila</title>
+    <title>Edit Listing - StayEase</title>
 </head> -->
 <% layout("/layouts/boilerplate")%>
 <body>
 <div class="row mt-3">
 <div class="col-8 offset-2">
-    <h3>Edit Your Listing</h3>
-    <form method="POST" action="/listings/<%=listing._id%>?_method=PUT" novalidate class="needs-validation" enctype="multipart/form-data">
+    <h3 class="fw-bold mb-4 text-dark"><i class="fa-solid fa-pen-to-square text-primary me-2"></i> Edit Property Listing</h3>
+    <form method="POST" action="/listings/<%=listing._id%>?_method=PUT" novalidate class="needs-validation bg-white p-4 rounded-4 shadow-sm border" enctype="multipart/form-data">
         <div class="mb-3"> 
-            <label for="title" class="form-label">Title</label>
-            <input name="listing[title]" value="<%= listing.title %>" class="form-control" type="text" required>
+            <label for="title" class="form-label fw-semibold"><i class="fa-solid fa-heading text-primary me-1"></i> Title</label>
+            <input name="listing[title]" value="<%= listing.title %>" class="form-control form-control-lg" type="text" required>
             <div class="valid-feedback">Title looks good!</div>
         </div>
         
-        <!-- <br><br> -->
         <div class="mb-3"> 
-            <label for="description" class="form-label">Description</label>
-            <textarea name="listing[description]" class="form-control" required><%= listing.description %></textarea>
+            <label for="description" class="form-label fw-semibold"><i class="fa-solid fa-align-left text-primary me-1"></i> Description</label>
+            <textarea name="listing[description]" class="form-control form-control-lg" rows="4" required><%= listing.description %></textarea>
             <div class="invalid-feedback">Please enter short description</div>  
         </div>
         <div class="mb-3">
-            Original Listing Image
+            <label class="form-label fw-semibold text-muted">Original Cover Image</label>
             <br>
-            <img src="<%=originalImageUrl%>" alt="listing_image">
+            <img src="<%=originalImageUrl%>" alt="listing_image" class="rounded-3 shadow-sm border" style="max-height: 140px; object-fit: cover;">
         </div>
-        <!-- <br><br> -->
+        <!-- Existing Categorized Photos Gallery Preview -->
+        <% if (listing.images && listing.images.length > 0) { %>
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="fa-solid fa-images text-primary me-1"></i> Current Property Photos by Category</label>
+            <div class="d-flex flex-wrap gap-2">
+              <% listing.images.forEach(img => { %>
+                <div class="position-relative border rounded p-1 text-center bg-white shadow-sm" style="width: 110px;">
+                  <img src="<%= img.url %>" class="rounded" style="width: 100px; height: 75px; object-fit: cover;">
+                  <span class="badge bg-dark position-absolute top-0 start-0 m-1" style="font-size: 0.65rem;"><%= img.category || 'Photo' %></span>
+                </div>
+              <% }); %>
+            </div>
+          </div>
+        <% } %>
+
         <div class="mb-3"> 
-            <label for="image" class="form-label">Upload New Image</label>
-            <input name="listing[image]"  class="form-control" type="file">
-            <!-- <div class="invalid-feedback">Please enter a valid link for image</div>   -->
+            <label for="image" class="form-label fw-semibold"><i class="fa-solid fa-upload text-success me-1"></i> Upload New Cover Image</label>
+            <input name="listing[image]" class="form-control" type="file">
+        </div>
+
+        <!-- Add New Categorized Photos -->
+        <div class="mb-3 p-3 bg-light rounded-3 border">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <label class="form-label fw-semibold mb-0 text-dark">
+              <i class="fa-solid fa-images text-primary me-1"></i> Add More Photos (Categorized)
+            </label>
+            <button type="button" id="btn-add-edit-photo" class="btn btn-sm btn-outline-primary rounded-pill">
+              <i class="fa-solid fa-plus me-1"></i> Add Photo
+            </button>
+          </div>
+          <div id="edit-photos-container">
+            <div class="row g-2 mb-2 photo-field-row">
+              <div class="col-md-7">
+                <input name="listing[images]" type="file" class="form-control" accept="image/*">
+              </div>
+              <div class="col-md-5">
+                <select name="listing[imageCategories]" class="form-select">
+                  <option value="Living Room">Living Room</option>
+                  <option value="Bedroom">Bedroom</option>
+                  <option value="Bathroom">Bathroom</option>
+                  <option value="Kitchen">Kitchen</option>
+                  <option value="Exterior">Exterior</option>
+                  <option value="Dining">Dining</option>
+                  <option value="Balcony">Balcony</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+          </div>
         </div>
        
-        <!-- <br><br> -->
          <div class="row">
             <div class="mb-3 col-md-4"> 
-                <label for="price" class="form-label">Price</label>
-                <input name="listing[price]" value="<%= listing.price %>"  class="form-control" type="number" required>
+                <label for="price" class="form-label fw-semibold"><i class="fa-solid fa-indian-rupee-sign text-success me-1"></i> Price (₹ / night)</label>
+                <input name="listing[price]" value="<%= listing.price %>" class="form-control form-control-lg" type="number" required>
                 <div class="invalid-feedback">Price should be valid</div>  
             </div>
             <div class="mb-3 col-md-8">
-                <label for="category" class="form-label">Category</label>
-                <select name="listing[category]" class="form-select">
-                  <option value="1">trending</option>
-                  <option value="2">house</option>
-                  <option value="3">apartment</option>
-                  <option value="4">cabin</option>
-                  <option value="5">castle</option>
-                  <option value="6">villa</option>
-                  <option value="7">beach</option>
-                  <option value="8">swimming</option>
-                  <option value="9">mountains</option>
-                  <option value="10">hostel</option>
+                <label for="category" class="form-label fw-semibold"><i class="fa-solid fa-tags text-warning me-1"></i> Category</label>
+                <select name="listing[category]" class="form-select form-select-lg">
+                  <option value="1" <%= listing.category == 1 ? 'selected' : '' %>>Trending</option>
+                  <option value="2" <%= listing.category == 2 ? 'selected' : '' %>>House</option>
+                  <option value="3" <%= listing.category == 3 ? 'selected' : '' %>>Apartment</option>
+                  <option value="4" <%= listing.category == 4 ? 'selected' : '' %>>Cabin</option>
+                  <option value="5" <%= listing.category == 5 ? 'selected' : '' %>>Castle</option>
+                  <option value="6" <%= listing.category == 6 ? 'selected' : '' %>>Villa</option>
+                  <option value="7" <%= listing.category == 7 ? 'selected' : '' %>>Beach</option>
+                  <option value="8" <%= listing.category == 8 ? 'selected' : '' %>>Swimming</option>
+                  <option value="9" <%= listing.category == 9 ? 'selected' : '' %>>Mountains</option>
+                  <option value="10" <%= listing.category == 10 ? 'selected' : '' %>>Hostel</option>
                 </select>
                 <div class="invalid-feedback">Please select a category</div>
               </div>
-            <div class="mb-3 col-md-8"> 
-                <label for="country" class="form-label">Country</label>
-                <input name="listing[country]" value="<%= listing.country %>"  class="form-control" type="text" required>
+            <div class="mb-3 col-md-6"> 
+                <label for="location" class="form-label fw-semibold"><i class="fa-solid fa-location-dot text-danger me-1"></i> Location</label>
+                <input name="listing[location]" value="<%= listing.location %>" class="form-control form-control-lg" type="text" required>
+                <div class="invalid-feedback">Location should be valid</div>  
+            </div>
+            <div class="mb-3 col-md-6"> 
+                <label for="country" class="form-label fw-semibold"><i class="fa-solid fa-earth-americas text-info me-1"></i> Country</label>
+                <input name="listing[country]" value="<%= listing.country %>" class="form-control form-control-lg" type="text" required>
                 <div class="invalid-feedback">Country should be valid</div>  
             </div>
          </div>
-        
-      
-        <!-- <br><br> -->
-       
-        <div class="mb-3"> 
-            <label for="location" class="form-label">Location</label>
-            <input name="listing[location]" value="<%= listing.location %>" class="form-control" type="text" required>
-            <div class="invalid-feedback">Location should be valid</div>  
+
+        <!-- Listing Quality Assistant Card -->
+        <div class="card border-0 shadow-sm rounded-4 my-4" style="background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%); border: 1.5px solid #e2e8f0;">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-list-check text-primary me-2"></i> Listing Completeness Assistant
+                    </h5>
+                    <button type="button" id="btn-check-quality" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold">
+                        <i class="fa-solid fa-sync me-1"></i> Check Quality Score
+                    </button>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-semibold text-muted">Quality Score:</span>
+                        <span id="quality-score-text" class="fw-bold fs-5 text-primary">85%</span>
+                    </div>
+                    <div class="progress" style="height: 10px; border-radius: 5px;">
+                        <div id="quality-progress-bar" class="progress-bar bg-success" role="progressbar" style="width: 85%;" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border">
+                    <h6 class="fw-semibold small text-uppercase text-secondary mb-2">Suggestions & Quality Checks</h6>
+                    <ul id="quality-tips-list" class="list-unstyled mb-0 small text-dark" style="line-height: 1.8;">
+                        <li class="text-success"><i class="fa-solid fa-circle-check me-1"></i> Title & Description added</li>
+                        <li class="text-success"><i class="fa-solid fa-circle-check me-1"></i> Valid price set</li>
+                        <li class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i> Mention parking & nearby metro connectivity</li>
+                    </ul>
+                </div>
+            </div>
         </div>
-        <!-- <br><br> -->
-        
-        
-        <!-- <br><br> -->
-        <button class="btn btn-dark edit-btn mt-3">Edit</button>
+
+        <button class="btn btn-primary px-5 py-3 rounded-pill fw-semibold shadow-md"><i class="fa-solid fa-pen-to-square me-2"></i> Save & Update Listing</button>
     </form>
 </div>
 </div>
@@ -117,19 +185,93 @@
 
       errorContainer.innerText = "";
     });
-    const addButton = document.getElementById('addButton');
-    let isFirstClick = true;
+    const btnCheckQuality = document.getElementById("btn-check-quality");
+    const scoreText = document.getElementById("quality-score-text");
+    const progressBar = document.getElementById("quality-progress-bar");
+    const tipsList = document.getElementById("quality-tips-list");
 
-    addButton.addEventListener('click', function (event) {
-      if (isFirstClick) {
-        // Perform the desired action on the first click (e.g., submit the form)
-        // You can replace this with the action you want to take on the first click
-        // For example: document.querySelector('form').submit();
-        isFirstClick = false; // Disable further clicks
-      } else {
-        event.preventDefault(); // Prevent subsequent clicks from taking any action
+    async function runQualityCheck() {
+      const title = document.querySelector("input[name='listing[title]']")?.value || "";
+      const description = document.querySelector("textarea[name='listing[description]']")?.value || "";
+      const price = document.querySelector("input[name='listing[price]']")?.value || "";
+      const location = document.querySelector("input[name='listing[location]']")?.value || "";
+      const country = document.querySelector("input[name='listing[country]']")?.value || "";
+      const category = document.querySelector("select[name='listing[category]']")?.value || "";
+
+      try {
+        const res = await fetch("/api/ai/check-listing", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title, description, price, location, country, category
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          const score = data.qualityScore || 0;
+          scoreText.innerText = `${score}%`;
+          progressBar.style.width = `${score}%`;
+          
+          if (score >= 80) {
+            progressBar.className = "progress-bar bg-success";
+            scoreText.className = "fw-bold fs-5 text-success";
+          } else if (score >= 50) {
+            progressBar.className = "progress-bar bg-warning";
+            scoreText.className = "fw-bold fs-5 text-warning";
+          } else {
+            progressBar.className = "progress-bar bg-danger";
+            scoreText.className = "fw-bold fs-5 text-danger";
+          }
+
+          tipsList.innerHTML = data.tips.map(t => {
+            const isGood = t.startsWith("✓");
+            const icon = isGood ? "fa-circle-check text-success" : "fa-triangle-exclamation text-warning";
+            return `<li class="mb-1"><i class="fa-solid ${icon} me-1"></i> ${t}</li>`;
+          }).join("");
+        }
+      } catch (err) {
+        console.error("Quality check failed:", err);
       }
-    });
+    }
+
+    if (btnCheckQuality) {
+      btnCheckQuality.addEventListener("click", runQualityCheck);
+      runQualityCheck(); // Auto run initial check
+    }
+
+    const btnAddEditPhoto = document.getElementById("btn-add-edit-photo");
+    const editPhotosContainer = document.getElementById("edit-photos-container");
+
+    if (btnAddEditPhoto && editPhotosContainer) {
+      btnAddEditPhoto.addEventListener("click", function() {
+        const row = document.createElement("div");
+        row.className = "row g-2 mb-2 photo-field-row";
+        row.innerHTML = `
+          <div class="col-md-7">
+            <input name="listing[images]" type="file" class="form-control" accept="image/*">
+          </div>
+          <div class="col-md-4">
+            <select name="listing[imageCategories]" class="form-select">
+              <option value="Living Room">Living Room</option>
+              <option value="Bedroom">Bedroom</option>
+              <option value="Bathroom">Bathroom</option>
+              <option value="Kitchen">Kitchen</option>
+              <option value="Exterior">Exterior</option>
+              <option value="Dining">Dining</option>
+              <option value="Balcony">Balcony</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="col-md-1 d-flex align-items-center">
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-circle p-1" onclick="this.closest('.photo-field-row').remove();">
+              <i class="fa-solid fa-times"></i>
+            </button>
+          </div>
+        `;
+        editPhotosContainer.appendChild(row);
+      });
+    }
   </script>
 </body>
 <!-- </html> -->

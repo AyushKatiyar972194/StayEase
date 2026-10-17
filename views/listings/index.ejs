@@ -1,21 +1,108 @@
-<!DOCTYPE html>
-<!-- <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FortuneVila</title>
-</head> -->
 <% layout("/layouts/boilerplate")%>
-<body class="listings-bg" style="min-height: 100vh; display: flex; flex-direction: column;">
-  <div class="container d-flex flex-column flex-grow-1" style="flex: 1 0 auto; min-height: 0;">
+    
+
+
+    <% if (typeof interpretedTags !== 'undefined' && interpretedTags && interpretedTags.length > 0) { %>
+    <!-- Interpreted Preferences Banner -->
+    <div class="alert alert-light border rounded-3 d-flex flex-wrap align-items-center justify-content-between mb-3 shadow-sm p-3" style="background: #ffffff;">
+      <div class="d-flex flex-wrap align-items-center gap-1 mb-2 mb-md-0">
+        <span class="fw-bold text-primary me-2"><i class="fa-solid fa-sliders me-1"></i> Interpreted preferences:</span>
+        <% interpretedTags.forEach(function(tag) { %>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6 px-3 py-2 rounded-pill"><i class="fa-solid fa-check me-1"></i> <%= tag %></span>
+        <% }); %>
+      </div>
+      <a href="/listings" class="btn btn-sm btn-outline-secondary rounded-pill ms-auto text-nowrap"><i class="fa-solid fa-times me-1"></i> Clear Filters</a>
+    </div>
+    <% } %>
+
     <div class="d-flex flex-row align-items-center justify-content-between mb-2" style="gap: 0.5rem;">
-      <h2 class="fw-bold mb-0" style="font-size:1.35rem;">All Listings</h2>
+      <h2 class="fw-bold mb-0" style="font-size:1.35rem;"><%= typeof isAiSearch !== 'undefined' && isAiSearch ? 'Search Results' : 'Explore Homes & Stays' %></h2>
       <div class="tax-toggle ms-auto">
         <div class="form-check-reverse form-switch">
           <input class="form-check-input" type="checkbox" role="switch" id="flexSwitchCheckDefault">
           <label class="form-check-label" for="flexSwitchCheckDefault">Display total after taxes</label>
         </div>
       </div>
+    </div>
+
+    <!-- Real-World Comprehensive Property Search & Filter Bar -->
+    <div class="card border-0 shadow-sm rounded-4 mb-3 p-3 bg-white">
+      <form id="practical-filter-form" action="/listings" method="GET" class="row g-2 align-items-center">
+        <!-- Location / City -->
+        <div class="col-12 col-md-3">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light border-end-0 text-secondary"><i class="fa-solid fa-location-dot"></i></span>
+            <input type="text" name="location" id="filter-location" class="form-control border-start-0 bg-light" placeholder="City / Area (e.g. Noida)" value="<%= typeof reqQuery !== 'undefined' && reqQuery.location ? reqQuery.location : '' %>">
+          </div>
+        </div>
+
+        <!-- Min & Max Budget -->
+        <div class="col-6 col-md-2">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light border-end-0 text-secondary">₹</span>
+            <input type="number" name="minPrice" id="filter-min-price" class="form-control border-start-0 bg-light" placeholder="Min Price" value="<%= typeof reqQuery !== 'undefined' && reqQuery.minPrice ? reqQuery.minPrice : '' %>">
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light border-end-0 text-secondary">₹</span>
+            <input type="number" name="maxPrice" id="filter-max-price" class="form-control border-start-0 bg-light" placeholder="Max Price" value="<%= typeof reqQuery !== 'undefined' && reqQuery.maxPrice ? reqQuery.maxPrice : '' %>">
+          </div>
+        </div>
+
+        <!-- Property Type / Category -->
+        <div class="col-6 col-md-2">
+          <select name="category" id="filter-category" class="form-select form-select-sm bg-light" onchange="this.form.submit()">
+            <option value="">All Home Types...</option>
+            <option value="2" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '2' ? 'selected' : '' %>>House</option>
+            <option value="3" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '3' ? 'selected' : '' %>>Apartment / Flat</option>
+            <option value="6" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '6' ? 'selected' : '' %>>Villa</option>
+            <option value="4" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '4' ? 'selected' : '' %>>Cabin</option>
+            <option value="7" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '7' ? 'selected' : '' %>>Beachfront</option>
+            <option value="10" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '10' ? 'selected' : '' %>>Hostel / PG</option>
+          </select>
+        </div>
+
+        <!-- Bedrooms (BHK) -->
+        <div class="col-6 col-md-1">
+          <select name="bedrooms" id="filter-bedrooms" class="form-select form-select-sm bg-light" onchange="this.form.submit()">
+            <option value="">BHK...</option>
+            <option value="1" <%= typeof reqQuery !== 'undefined' && reqQuery.bedrooms == '1' ? 'selected' : '' %>>1 BHK</option>
+            <option value="2" <%= typeof reqQuery !== 'undefined' && reqQuery.bedrooms == '2' ? 'selected' : '' %>>2 BHK</option>
+            <option value="3" <%= typeof reqQuery !== 'undefined' && reqQuery.bedrooms == '3' ? 'selected' : '' %>>3+ BHK</option>
+          </select>
+        </div>
+
+        <!-- Furnishing -->
+        <div class="col-6 col-md-2">
+          <select name="furnishing" id="filter-furnishing" class="form-select form-select-sm bg-light" onchange="this.form.submit()">
+            <option value="">Furnishing...</option>
+            <option value="Fully Furnished" <%= typeof reqQuery !== 'undefined' && reqQuery.furnishing == 'Fully Furnished' ? 'selected' : '' %>>Fully Furnished</option>
+            <option value="Semi-Furnished" <%= typeof reqQuery !== 'undefined' && reqQuery.furnishing == 'Semi-Furnished' ? 'selected' : '' %>>Semi-Furnished</option>
+            <option value="Unfurnished" <%= typeof reqQuery !== 'undefined' && reqQuery.furnishing == 'Unfurnished' ? 'selected' : '' %>>Unfurnished</option>
+          </select>
+        </div>
+
+        <!-- Sort By Dropdown (Instant Auto-Submit on Change) -->
+        <div class="col-6 col-md-2">
+          <select name="sort" id="filter-sort" class="form-select form-select-sm bg-light" onchange="this.form.submit()">
+            <option value="">Sort By...</option>
+            <option value="price_asc" <%= typeof reqQuery !== 'undefined' && reqQuery.sort == 'price_asc' ? 'selected' : '' %>>Price: Low to High</option>
+            <option value="price_desc" <%= typeof reqQuery !== 'undefined' && reqQuery.sort == 'price_desc' ? 'selected' : '' %>>Price: High to Low</option>
+            <option value="newest" <%= typeof reqQuery !== 'undefined' && reqQuery.sort == 'newest' ? 'selected' : '' %>>Newest First</option>
+          </select>
+        </div>
+
+        <!-- Filter & Clear Buttons -->
+        <div class="col-12 col-md-2 d-flex gap-2 ms-auto">
+          <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-semibold" title="Apply Filters">
+            <i class="fa-solid fa-filter me-1"></i> Apply
+          </button>
+          <a href="/listings" class="btn btn-outline-secondary btn-sm rounded-pill w-100 text-nowrap" title="Reset Filters">
+            <i class="fa-solid fa-rotate-left me-1"></i> Reset
+          </a>
+        </div>
+      </form>
     </div>
     <style>
       .listings-bg {
@@ -85,6 +172,11 @@
         border-bottom: 3px solid #683193;
         opacity: 1;
       }
+      .recommendation-card {
+        border: 2px solid #6366f1 !important;
+        background: linear-gradient(180deg, #f5f7ff 0%, #ffffff 100%);
+        border-radius: 1rem !important;
+      }
       .listing-card {
         border: none !important;
         border-radius: 0.7rem !important;
@@ -128,23 +220,26 @@
         color: inherit;
       }
       .listing-title {
-        /* font-size: 1.1rem; */
-        font-weight: 600;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
         margin-bottom: 0.2rem;
-        font-size: 1.25rem;
-        line-height: 1.5;
-        font-family: 'Open Sans', sans-serif;
+        line-height: 1.4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
       }
       .listing-meta {
-        font-size: 0.97rem;
-        color: #6c757d;
+        font-size: 0.95rem;
+        color: #64748b;
         display: flex;
         align-items: center;
-        gap: 0.7rem;
+        gap: 0.4rem;
         margin-bottom: 0.2rem;
-        font-size: 1rem;
-        line-height: 1.5;
-        font-family: 'Open Sans', sans-serif;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .listing-price {
         font-size: 1.08rem;
@@ -161,6 +256,20 @@
         font-weight: 500;
       }
     </style>
+
+    <!-- Recommended for You Section (Phase 2 AI Feature) -->
+    <div id="recommendations-container" class="mb-4 d-none">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h4 class="fw-bold mb-0 text-dark">
+          <i class="fa-solid fa-sparkles text-primary me-2"></i> Recommended for You
+        </h4>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">Smart Match</span>
+      </div>
+      <div id="recommendations-row" class="row row-cols-1 row-cols-md-3 g-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
     <div id="filters">
         <a href="/listings/filter/1">
             <div class="filter" id="filter-trending" data-category="trending">
@@ -313,6 +422,7 @@
       </div>
     </a>
 </div>
+<% if (typeof allListings !== 'undefined' && allListings && allListings.length > 0) { %>
 <div class="row row-cols-lg-3 row-cols-md-2 row-cols-1 g-4 mt-2 flex-grow-1 flex-fill">
   <% for(let listing of allListings){ %>
     <div class="col d-flex align-items-stretch">
@@ -326,13 +436,21 @@
                 <span><i class="fa-solid fa-location-dot"></i> <%= listing.location || 'Unknown location' %></span>
               </div>
             </div>
-            <div class="listing-price mt-2">
-              <span class="price-info">
-                &#8377;<%= listing.price.toLocaleString("en-IN") %> / night
-              </span>
-              <span class="tax-info" style="display: none;">
-                <i class="rs-sign"><b> &#8377;<%= (listing.price * 1.18).toLocaleString("en-IN") %></b> +18% after tax</i>
-              </span>
+            <div class="listing-price mt-2 d-flex align-items-center justify-content-between">
+              <div>
+                <span class="price-info">
+                  &#8377;<%= listing.price ? listing.price.toLocaleString("en-IN") : '0' %> / night
+                </span>
+                <span class="tax-info" style="display: none;">
+                  <i class="rs-sign"><b> &#8377;<%= listing.price ? (listing.price * 1.18).toLocaleString("en-IN") : '0' %></b> +18% after tax</i>
+                </span>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill btn-compare-toggle" 
+                      data-id="<%= listing._id %>" 
+                      data-title="<%= listing.title %>"
+                      onclick="event.preventDefault(); toggleCompareListing('<%= listing._id %>', this.getAttribute('data-title'));">
+                <i class="fa-solid fa-plus me-1"></i> Compare
+              </button>
             </div>
           </div>
         </div>
@@ -340,55 +458,232 @@
     </div>
   <% } %>
 </div>
+<% } else { %>
+  <div class="text-center py-5 my-4 bg-white rounded-4 border p-4 shadow-sm w-100">
+    <i class="fa-solid fa-house-circle-xmark text-secondary mb-3" style="font-size: 3rem;"></i>
+    <h4 class="fw-bold text-dark">No Properties Found</h4>
+    <p class="text-muted small mb-3">No available properties match your filter criteria. Try adjusting your budget, location, or home type filters.</p>
+    <a href="/listings" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold"><i class="fa-solid fa-rotate-left me-2"></i>Reset All Filters</a>
+  </div>
+<% } %>
+
+<!-- Floating Compare Bar (Phase 2 AI Feature) -->
+<div id="floating-compare-bar" class="position-fixed bottom-0 start-50 translate-middle-x mb-4 p-3 bg-dark text-white rounded-4 shadow-lg d-none align-items-center gap-3" style="z-index: 1050; min-width: 340px;">
+  <div class="d-flex align-items-center">
+    <span class="bg-primary text-white rounded-circle p-2 me-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+      <i class="fa-solid fa-code-compare"></i>
+    </span>
+    <span id="compare-count-text" class="fw-semibold text-white">0 Properties Selected</span>
+  </div>
+  <button type="button" id="btn-open-compare" class="btn btn-primary rounded-pill btn-sm px-4 fw-semibold ms-auto shadow-sm">
+    <i class="fa-solid fa-chart-column me-1"></i> Compare Now
+  </button>
+  <button type="button" id="btn-clear-compare" class="btn btn-outline-light rounded-circle btn-sm p-1" style="width:28px;height:28px;">
+    <i class="fa-solid fa-times"></i>
+  </button>
+</div>
+
+<!-- Property Comparison Modal (Phase 2 AI Feature) -->
+<div class="modal fade" id="compareModal" tabindex="-1" aria-labelledby="compareModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom-0 pb-0">
+        <h5 class="modal-title fw-bold" id="compareModalLabel"><i class="fa-solid fa-code-compare text-primary me-2"></i> Side-by-Side Property Comparison</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <!-- AI Trade-off Summary Box -->
+        <div id="compare-ai-summary-box" class="p-3 mb-4 rounded-3 border bg-light" style="background: linear-gradient(135deg, #f0f4ff 0%, #ffffff 100%); border-left: 5px solid #6366f1 !important;">
+          <div class="d-flex align-items-center mb-1 text-primary fw-bold">
+            <i class="fa-solid fa-wand-magic-sparkles me-2"></i> AI Trade-off Summary
+          </div>
+          <p id="compare-ai-summary-text" class="mb-0 text-dark small">Analyzing comparative trade-offs...</p>
+        </div>
+
+        <!-- Dynamic Comparison Table -->
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle text-center" id="compare-table">
+            <thead class="table-light" id="compare-table-head"></thead>
+            <tbody id="compare-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
-
 let taxSwitch = document.getElementById("flexSwitchCheckDefault");
-    taxSwitch.addEventListener("click", () => {
-      let taxInfoElements = document.querySelectorAll(".tax-info");
-      let priceInfoElements = document.querySelectorAll(".price-info");
+if (taxSwitch) {
+  taxSwitch.addEventListener("click", () => {
+    let taxInfoElements = document.querySelectorAll(".tax-info");
+    let priceInfoElements = document.querySelectorAll(".price-info");
 
-      for (let i = 0; i < taxInfoElements.length; i++) {
-        if (taxSwitch.checked) {
-          taxInfoElements[i].style.display = "inline";
-          priceInfoElements[i].style.display = "none";
-        } else {
-          taxInfoElements[i].style.display = "none";
-          priceInfoElements[i].style.display = "inline";
+    for (let i = 0; i < taxInfoElements.length; i++) {
+      if (taxSwitch.checked) {
+        taxInfoElements[i].style.display = "inline";
+        priceInfoElements[i].style.display = "none";
+      } else {
+        taxInfoElements[i].style.display = "none";
+        priceInfoElements[i].style.display = "inline";
+      }
+    }
+  });
+}
+
+// Global comparison selection state
+let selectedCompareListings = [];
+
+function toggleCompareListing(id, title) {
+  const index = selectedCompareListings.findIndex(item => item.id === id);
+  const btns = document.querySelectorAll(`button[data-id="${id}"]`);
+
+  if (index > -1) {
+    selectedCompareListings.splice(index, 1);
+    btns.forEach(btn => {
+      btn.classList.remove("btn-primary", "text-white");
+      btn.classList.add("btn-outline-secondary");
+      btn.innerHTML = `<i class="fa-solid fa-plus me-1"></i> Compare`;
+    });
+  } else {
+    if (selectedCompareListings.length >= 4) {
+      alert("You can compare up to 4 properties at a time.");
+      return;
+    }
+    selectedCompareListings.push({ id, title });
+    btns.forEach(btn => {
+      btn.classList.remove("btn-outline-secondary");
+      btn.classList.add("btn-primary", "text-white");
+      btn.innerHTML = `<i class="fa-solid fa-check me-1"></i> Added`;
+    });
+  }
+
+  updateCompareBar();
+}
+
+function updateCompareBar() {
+  const floatBar = document.getElementById("floating-compare-bar");
+  const countText = document.getElementById("compare-count-text");
+
+  if (!floatBar || !countText) return;
+
+  if (selectedCompareListings.length >= 2) {
+    countText.innerText = `${selectedCompareListings.length} Properties Selected`;
+    floatBar.classList.remove("d-none");
+    floatBar.classList.add("d-flex");
+  } else {
+    floatBar.classList.remove("d-flex");
+    floatBar.classList.add("d-none");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  // 1. Fetch Personalized Recommendations
+  const recContainer = document.getElementById("recommendations-container");
+  const recRow = document.getElementById("recommendations-row");
+
+  if (recContainer && recRow) {
+    fetch("/api/ai/recommendations")
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.recommendations && data.recommendations.length > 0) {
+          recRow.innerHTML = data.recommendations.map(r => `
+            <div class="col">
+              <a href="/listings/${r.listing._id}" class="text-decoration-none">
+                <div class="card recommendation-card h-100 p-3 shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-primary rounded-pill px-3 py-1 fs-6">${r.matchScore}% Match</span>
+                    <span class="text-dark fw-bold">₹${r.listing.price ? r.listing.price.toLocaleString("en-IN") : 0} <small class="text-muted">/night</small></span>
+                  </div>
+                  <h6 class="fw-bold text-dark mb-1 text-truncate">${r.listing.title}</h6>
+                  <small class="text-secondary d-block mb-2"><i class="fa-solid fa-location-dot me-1"></i>${r.listing.location || 'Location'}</small>
+                  <div class="p-2 bg-white rounded-3 border small text-dark">
+                    <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> ${r.explanation}
+                  </div>
+                </div>
+              </a>
+            </div>
+          `).join("");
+          recContainer.classList.remove("d-none");
         }
+      })
+      .catch(err => console.error("Recommendations Error:", err));
+  }
+
+  // 2. Clear Compare Bar
+  const btnClearCompare = document.getElementById("btn-clear-compare");
+  if (btnClearCompare) {
+    btnClearCompare.addEventListener("click", function() {
+      selectedCompareListings.forEach(item => {
+        const btns = document.querySelectorAll(`button[data-id="${item.id}"]`);
+        btns.forEach(btn => {
+          btn.classList.remove("btn-primary", "text-white");
+          btn.classList.add("btn-outline-secondary");
+          btn.innerHTML = `<i class="fa-solid fa-plus me-1"></i> Compare`;
+        });
+      });
+      selectedCompareListings = [];
+      updateCompareBar();
+    });
+  }
+
+  // 3. Open Compare Modal & Load Trade-off Summary
+  const btnOpenCompare = document.getElementById("btn-open-compare");
+  if (btnOpenCompare) {
+    btnOpenCompare.addEventListener("click", async function() {
+      if (selectedCompareListings.length < 2) return;
+
+      const compareModalElem = document.getElementById("compareModal");
+      const bsModal = new bootstrap.Modal(compareModalElem);
+      bsModal.show();
+
+      const summaryText = document.getElementById("compare-ai-summary-text");
+      const tableHead = document.getElementById("compare-table-head");
+      const tableBody = document.getElementById("compare-table-body");
+
+      summaryText.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i>Generating factual AI trade-off summary...`;
+
+      try {
+        const res = await fetch("/api/ai/compare-properties", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ propertyIds: selectedCompareListings.map(s => s.id) })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          summaryText.innerText = "Could not load comparative summary at this time.";
+          return;
+        }
+
+        summaryText.innerText = data.summary || "Summary generated.";
+
+        // Build side-by-side comparative table
+        const props = data.properties || [];
+        
+        let headHtml = `<tr><th>Attribute</th>`;
+        props.forEach(p => {
+          headHtml += `<th class="text-primary">${p.title}</th>`;
+        });
+        headHtml += `</tr>`;
+        tableHead.innerHTML = headHtml;
+
+        let bodyHtml = `
+          <tr><td class="fw-bold">Price</td>${props.map(p => `<td>₹${p.price ? p.price.toLocaleString("en-IN") : 'N/A'}/night</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Location</td>${props.map(p => `<td>${p.location || 'N/A'}, ${p.country || ''}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Bedrooms (BHK)</td>${props.map(p => `<td>${p.bedrooms ? `${p.bedrooms} BHK` : 'Not specified'}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Furnishing</td>${props.map(p => `<td>${p.furnishing || 'Not specified'}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Amenities</td>${props.map(p => `<td>${Array.isArray(p.amenities) && p.amenities.length ? p.amenities.join(", ") : 'None listed'}</td>`).join("")}</tr>
+        `;
+        tableBody.innerHTML = bodyHtml;
+
+      } catch (err) {
+        console.error("Comparison request failed:", err);
+        summaryText.innerText = "An error occurred while loading property comparison.";
       }
     });
-
-// let taxSwitch = document.getElementById("flexSwitchCheckDefault");
-// taxSwitch.addEventListener("click",()=>{
-//    let taxInfo = document.getElementsByClassName("tax-info");
-//    for(info of taxInfo){
-//     if(info.style.display != "inline"){
-//         info.style.display = "inline"; 
-//     } else {
-//         info.style.display = "none";
-//     }
-//    }
-// });
-
-document.addEventListener("DOMContentLoaded", function () {
-    // Get all filter elements
-    const filters = document.querySelectorAll('.filter');
-
-    // Add click event listener to each filter
-    filters.forEach(filter => {
-      filter.addEventListener('click', function () {
-        // Remove 'selected-filter' class from all filters
-        filters.forEach(f => f.classList.remove('selected-filter'));
-
-        // Add 'selected-filter' class to the clicked filter
-        this.classList.add('selected-filter');
-      });
-    });
-  });
-
+  }
+});
 </script>
-    <!-- <ul>
-    </ul> -->
 </body>
-<!-- </html> -->

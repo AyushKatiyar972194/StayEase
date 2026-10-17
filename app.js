@@ -24,6 +24,7 @@ const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 const reservationRouter = require("./routes/reservation.js");
+const aiRouter = require("./routes/ai.js");
 const { options } = require("joi");
 
 
@@ -36,7 +37,7 @@ app.engine("ejs", engine);
 
 app.use(express.static(path.join(__dirname,"/public")));
 
-// const MONGO_URL ="mongodb://127.0.0.1:27017/fortunevila";
+// const MONGO_URL ="mongodb://127.0.0.1:27017/stayease";
 const dbUrl = process.env.ATLASDB_URL;
 main()
 .then(()=>{
@@ -246,6 +247,7 @@ app.use((req, res, next) => {
     
     // Set current user - ensure it's always available
     res.locals.currUser = req.user || null;
+    res.locals.razorpayKeyId = process.env.RAZORPAY_KEY_ID || '';
     
     // Log user state for debugging
     console.log('User state in middleware:', {
@@ -289,7 +291,7 @@ app.get('/auth/google/callback',
     const redirectUrl = req.session.redirectUrl || '/listings';
     delete req.session.redirectUrl; // Clear the stored URL
     
-    req.flash('success', 'Welcome to FortuneVila!');
+    req.flash('success', 'Welcome to StayEase!');
     res.redirect(redirectUrl);
   }
 );
@@ -305,6 +307,9 @@ console.log('Reviews router mounted');
 
 app.use("/reservations", reservationRouter);
 console.log('Reservations router mounted');
+
+app.use("/api/ai", aiRouter);
+console.log('AI router mounted');
 
 app.use("/", userRouter);
 console.log('User router mounted');

@@ -1,123 +1,130 @@
-<!-- <footer>
-<div class="f-info">
-    <div class="f-info-socials">
-        <i class="fa-brands fa-square-facebook"></i>
-        <i class="fa-brands fa-square-instagram"></i>
-        <i class="fa-brands fa-linkedin"></i>
-    </div>
-    <div class="f-info-brand">&copy; FortuneVila Private Limited</div>
-    <div class="f-info-links">
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-    </div>
-</div>
-</footer> -->
 <style>
-.site-footer {
-  background: #23242a;
-  color: #e0e0e0;
-  padding: 18px 0 10px 0;
-  font-size: 1rem;
-  border-top: 1px solid #2d2e34;
-  position: relative;
-  width: 100vw;
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
+.site-footer-premium {
+  background: #0f172a;
+  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+  color: #94a3b8;
+  padding: 3.5rem 0 1.5rem 0;
+  font-size: 0.95rem;
+  border-top: 1px solid #1e293b;
+  width: 100%;
   box-sizing: border-box;
-  bottom: 0;
+  margin-top: auto;
 }
-.site-footer .container {
-  min-height: 60px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.site-footer .footer-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-.site-footer .footer-brand {
-  font-weight: 600;
-  color: #fff;
-  font-size: 1.1rem;
-}
-.site-footer .footer-links {
-  padding-left: 0;
-  list-style: none;
-  display: flex;
-  gap: 1.2rem;
-  margin-bottom: 0;
-}
-.site-footer .footer-links a {
-  color: #b0b0b0;
-  font-size: 0.97rem;
+
+.site-footer-premium a {
+  color: #cbd5e1;
   text-decoration: none;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
 }
-.site-footer .footer-links a:hover {
-  color: #fe424d;
-  text-decoration: underline;
+
+.site-footer-premium a:hover {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
 }
-.site-footer .footer-socials {
-  display: flex;
-  gap: 0.7rem;
+
+.footer-brand-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.5px;
 }
-.site-footer .footer-socials a {
-  color: #fff;
-  background: #3a3b41;
+
+.footer-section-heading {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #f8fafc;
+  margin-bottom: 1rem;
+}
+
+.footer-social-icon {
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  transition: background 0.13s, color 0.13s;
+  color: #f1f5f9;
+  font-size: 0.95rem;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
-.site-footer .footer-socials a:hover {
-  background: #fe424d;
-  color: #fff;
+
+.footer-social-icon:hover {
+  background: #0284c7;
+  color: #ffffff;
+  transform: translateY(-2px);
 }
-.site-footer .copyright-text {
-  color: #b0b0b0;
-  font-size: 0.97rem;
-  margin: 0.5rem 0 0 0;
-  text-align: center;
-}
-@media (max-width: 767px) {
-  .site-footer .footer-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.7rem;
-  }
-  .site-footer .footer-socials {
-    margin-top: 0.5rem;
-  }
+
+.footer-divider {
+  border-color: #1e293b;
+  margin: 2rem 0 1.5rem 0;
+  opacity: 0.8;
 }
 </style>
-<footer class="site-footer mt-4">
-  <div class="container">
-    <div class="footer-content">
-      <div class="footer-brand">&copy; FortuneVila Private Limited</div>
-      <ul class="footer-links">
-        <li><a href="#">Privacy</a></li>
-        <li><a href="#">Terms</a></li>
-      </ul>
-      <div class="footer-socials">
-        <a href="#"><i class="fa-brands fa-square-facebook"></i></a>
-        <a href="#"><i class="fa-brands fa-instagram"></i></a>
-        <a href="#"><i class="fa-brands fa-linkedin"></i></a>
+
+<footer class="site-footer-premium">
+  <div class="container-fluid px-3 px-md-5">
+    <div class="row g-4 mb-2">
+      <!-- Brand Column -->
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="fa-regular fa-compass fs-3 text-primary"></i>
+          <span class="footer-brand-title">StayEase</span>
+        </div>
+        <p class="text-secondary small leading-relaxed mb-3" style="max-width: 320px;">
+          Next-generation AI-assisted property rental & booking platform. Natural search, verified listings, and personalized recommendations.
+        </p>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="#" class="footer-social-icon" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+          <a href="#" class="footer-social-icon" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
+          <a href="#" class="footer-social-icon" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="#" class="footer-social-icon" title="GitHub"><i class="fa-brands fa-github"></i></a>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="footer-section-heading">Quick Explore</div>
+        <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+          <li><a href="/listings"><i class="fa-solid fa-angle-right me-1 text-primary"></i> Explore Properties</a></li>
+          <li><a href="/listings/new"><i class="fa-solid fa-angle-right me-1 text-primary"></i> Host Property</a></li>
+          <li><a href="/reservations/my-reservations"><i class="fa-solid fa-angle-right me-1 text-primary"></i> My Reservations</a></li>
+        </ul>
+      </div>
+
+      <!-- AI Features -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="footer-section-heading">AI Innovations</div>
+        <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+          <li><a href="/listings"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> AI Search</a></li>
+          <li><a href="/listings/new"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> AI Listing Assistant</a></li>
+          <li><a href="/listings"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> AI Comparison</a></li>
+        </ul>
+      </div>
+
+      <!-- Trust & Legal -->
+      <div class="col-12 col-sm-6 col-lg-2">
+        <div class="footer-section-heading">Legal & Trust</div>
+        <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Security & Trust</a></li>
+        </ul>
       </div>
     </div>
-    <div class="copyright-text">
-      Copyright &copy; 2023 All Rights Reserved by <a href="#">Ayush Katiyar</a>.
+
+    <hr class="footer-divider">
+
+    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 small text-secondary text-center text-md-start">
+      <div>
+        Copyright &copy; 2025 All Rights Reserved by <a href="#" class="fw-bold text-white">Ayush Katiyar</a>.
+      </div>
+      <div>
+        <span class="badge bg-dark border border-secondary text-secondary font-monospace"><i class="fa-solid fa-bolt text-warning me-1"></i> Powered by StayEase AI</span>
+      </div>
     </div>
   </div>
 </footer>
-</body>
-</html>

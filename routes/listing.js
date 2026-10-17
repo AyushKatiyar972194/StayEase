@@ -15,11 +15,15 @@ const {
   updateListings,
   deleteListings,
   filter,
-  search
+  search,
+  aiSearch
 } = require("../controllers/listings.js");
 const multer  = require('multer');
 const {storage} = require("../cloudConfig.js")
 const upload = multer({ storage });
+
+// AI Search route
+router.get("/ai-search", wrapAsync(aiSearch));
 
 // Search route
 router.get("/search", wrapAsync(search));
@@ -36,12 +40,12 @@ router.delete("/:id", isLoggedIn, isOwner, wrapAsync(deleteListings));
 // Index and Create routes
 router.route("/")
 .get(wrapAsync(index))
-.post(isLoggedIn, upload.single('listing[image]'), validateListing, wrapAsync(createListings));
+.post(isLoggedIn, upload.fields([{ name: 'listing[image]', maxCount: 1 }, { name: 'listing[images]', maxCount: 10 }]), validateListing, wrapAsync(createListings));
 
 // Show, Update, and Edit routes
 router.route("/:id")
 .get(wrapAsync(showListings))
-.put(isLoggedIn, isOwner, upload.single('listing[image]'), validateListing, wrapAsync(updateListings));
+.put(isLoggedIn, isOwner, upload.fields([{ name: 'listing[image]', maxCount: 1 }, { name: 'listing[images]', maxCount: 10 }]), validateListing, wrapAsync(updateListings));
 
 router.get("/:id/edit", isLoggedIn, isOwner, wrapAsync(renderEditForm));
 

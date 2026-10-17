@@ -11,10 +11,15 @@ const listingSchema = new Schema({
     image:{
         url:String,
         filename:String,
-        // type:String,
-        // default:"https://images.unsplash.com/photo-1500485035595-cbe6f645feb1?ixlib=rb-1.2.1&q=80&fm=jpg&crop=entropy&cs=tinysrgb&w=1080&fit=max",
-        // set: (v) => v==="" ? "https:/https://images.unsplash.com/photo-1500485035595-cbe6f645feb1?ixlib=rb-1.2.1&q=80&fm=jpg&crop=entropy&cs=tinysrgb&w=1080&fit=max":v,
     },
+    images:[{
+        url: String,
+        filename: String,
+        category: {
+            type: String,
+            default: "Living Room"
+        }
+    }],
     
     price:Number,
     location:String,
@@ -44,7 +49,33 @@ const listingSchema = new Schema({
      },
      category:{
       type:Number,
-     }
+     },
+     bedrooms: {
+      type: Number,
+     },
+     furnishing: {
+      type: String,
+     },
+     amenities: [String],
+     highlights: [String]
+}, { toJSON: { virtuals: true }, toObject: { virtuals: true } });
+
+listingSchema.virtual('allCategorizedImages').get(function() {
+    if (Array.isArray(this.images) && this.images.length > 0) {
+        return this.images;
+    }
+    if (this.image && (this.image.url || typeof this.image === 'string')) {
+        return [{
+            url: this.image.url || this.image,
+            filename: this.image.filename || 'default',
+            category: 'Main Cover'
+        }];
+    }
+    return [{
+        url: '/images/placeholder.png',
+        filename: 'placeholder',
+        category: 'Main Cover'
+    }];
 });
 
 listingSchema.post("findOneAndDelete",async(listing)=>{

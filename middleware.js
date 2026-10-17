@@ -17,7 +17,7 @@ module.exports.isLoggedIn = (req, res, next) => {
         
         // For regular page requests
         req.session.redirectUrl = req.originalUrl;
-        req.flash("error", "You must be logged in to FortuneVila!");
+        req.flash("error", "You must be logged in to StayEase!");
         return res.redirect("/login");
     }
     

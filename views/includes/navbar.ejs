@@ -1,132 +1,130 @@
 <style>
   .navbar {
-    background: #fff;
-    border-bottom: 1px solid #ececec;
-    font-size: 1rem;
-    padding-top: 0.2rem;
-    padding-bottom: 0.2rem;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid #e2e8f0;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
   .navbar-brand {
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: #222 !important;
-    letter-spacing: 1px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #0f172a !important;
+    letter-spacing: -0.5px;
     display: flex;
     align-items: center;
     gap: 0.4rem;
   }
   .navbar-brand i {
-    font-size: 1.5rem;
-    color: #fe424d;
+    color: #0284c7;
   }
   .navbar-nav .nav-link {
-    font-size: 1rem;
-    font-weight: 500;
-    color: #222 !important;
-    margin-right: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #334155 !important;
+    margin-right: 0.3rem;
     display: flex;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.3rem 0.7rem;
-    border-radius: 0.5rem;
-    transition: background 0.13s;
+    gap: 0.3rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 0.75rem;
+    transition: all 0.2s ease;
   }
   .navbar-nav .nav-link:hover, .navbar-nav .nav-link.active {
-    background: #f7f7fa;
-    color: #fe424d !important;
+    background: #f1f5f9;
+    color: #0284c7 !important;
   }
   .navbar-nav .btn-auth {
-    background: #fe424d;
+    background: #0284c7;
     color: #fff !important;
-    border-radius: 1.2rem;
+    border-radius: 2rem;
     font-weight: 600;
-    margin-left: 0.3rem;
-    padding: 0.3rem 1.1rem;
+    padding: 0.4rem 1.2rem;
     border: none;
-    transition: background 0.13s;
+    transition: all 0.2s ease;
   }
   .navbar-nav .btn-auth:hover {
-    background: #d93c3c;
+    background: #0369a1;
     color: #fff !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
   }
-  .navbar-toggler {
-    border: none;
-    outline: none;
+  .navbar-search-pill {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 2rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: all 0.2s ease;
   }
-  .navbar-search {
-    min-width: 120px;
-    max-width: 180px;
-    font-size: 0.97rem;
-    border-radius: 1.2rem;
-    padding: 0.3rem 1.1rem;
-    margin-right: 0.3rem;
-  }
-  @media (max-width: 767px) {
-    .navbar-search {
-      min-width: 70px;
-      max-width: 100%;
-      font-size: 0.97rem;
-      margin-bottom: 0.5rem;
-    }
-    .navbar-nav .nav-link {
-      margin-right: 0.2rem;
-      padding: 0.3rem 0.5rem;
-    }
-    .navbar-nav .btn-auth {
-      margin-left: 0.2rem;
-      padding: 0.3rem 0.7rem;
-    }
+  .navbar-search-pill:focus-within {
+    border-color: #0284c7 !important;
+    box-shadow: 0 4px 16px rgba(2, 132, 199, 0.18);
   }
 </style>
+
 <nav class="navbar navbar-expand-md sticky-top">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="/listings"><i class="fa-regular fa-compass"></i> FortuneVila</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup">
+  <div class="container-fluid px-3 px-md-5">
+    <a class="navbar-brand" href="/listings"><i class="fa-solid fa-compass me-1"></i> StayEase</a>
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+      <!-- Left Navigation -->
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
         <li class="nav-item">
-          <a class="nav-link" href="/listings">Explore</a>
+          <a class="nav-link" href="/listings"><i class="fa-solid fa-compass text-primary me-1"></i> Explore</a>
         </li>
-        <% if (typeof currUser !== 'undefined' && currUser) { %>
-        <li class="nav-item">
-          <a class="nav-link" href="/listings/new"><i class="fa-solid fa-plus"></i>Host</a>
-        </li>
-        <% } %>
       </ul>
-      <form class="d-flex align-items-center" role="search" action="/listings/search" method="GET">
-        <input class="form-control navbar-search" type="search" placeholder="Search" name="title">
-        <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
+
+      <!-- Central Global AI Search Pill -->
+      <form class="d-flex align-items-center mx-auto my-2 my-md-0 px-2" role="search" action="/listings/ai-search" method="GET" style="max-width: 580px; width: 100%;">
+        <div class="input-group input-group-sm navbar-search-pill overflow-hidden w-100">
+          <span class="input-group-text bg-transparent border-0 text-primary ps-3 fs-6">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </span>
+          <input class="form-control bg-transparent border-0 shadow-none text-dark py-2 fs-6" type="search" 
+                 placeholder="AI Search: '2 BHK flat in Noida under ₹18,000'..." 
+                 name="q" value="<%= typeof aiSearchQuery !== 'undefined' ? aiSearchQuery : '' %>" required>
+          <button class="btn btn-primary px-3 rounded-pill me-1 my-1 fw-semibold shadow-sm" type="submit" title="Search with AI">
+            <i class="fa-solid fa-search me-1"></i> Search
+          </button>
+        </div>
       </form>
-      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+
+      <!-- Right Navigation -->
+      <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-1">
+        <!-- Single Prominent Host Button -->
+        <li class="nav-item">
+          <a class="nav-link text-dark fw-semibold rounded-pill px-3 py-1 me-1 border bg-white shadow-sm" href="/listings/new">
+            <i class="fa-solid fa-house-user text-primary me-1"></i> Become a Host
+          </a>
+        </li>
+
         <% if (typeof currUser !== 'undefined' && currUser) { %>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="fas fa-user-circle"></i>
-            <%= currUser.displayName || currUser.username || (currUser.name ? `${currUser.name.givenName || ''} ${currUser.name.familyName || ''}`.trim() : 'User') %>
+          <a class="nav-link dropdown-toggle bg-light rounded-pill px-3 py-1 border" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-user-circle text-primary me-1 fs-5"></i>
+            <span class="fw-semibold"><%= currUser.displayName || currUser.username || (currUser.name ? `${currUser.name.givenName || ''} ${currUser.name.familyName || ''}`.trim() : 'User') %></span>
           </a>
-          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-            <li><a class="dropdown-item" href="/reservations/my-reservations">My Reservations</a></li>
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 mt-2" aria-labelledby="navbarDropdown">
+            <li><a class="dropdown-item py-2" href="/reservations/my-reservations"><i class="fa-solid fa-calendar-check me-2 text-primary"></i> My Reservations</a></li>
+            <li><a class="dropdown-item py-2" href="/listings/new"><i class="fa-solid fa-house-medical me-2 text-success"></i> Host New Property</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form action="/logout" method="POST" class="d-inline">
-                <button type="submit" class="dropdown-item text-danger">
-                  <i class="fas fa-sign-out-alt"></i> Logout
+                <button type="submit" class="dropdown-item text-danger py-2">
+                  <i class="fas fa-sign-out-alt me-2"></i> Logout
                 </button>
               </form>
             </li>
           </ul>
         </li>
         <% } else { %>
-        <li class="nav-item">
-          <a class="nav-link" href="/listings/new">Host</a>
+        <li class="nav-item ms-1">
+          <a class="nav-link btn-auth shadow-sm" href="/login"><i class="fa-solid fa-right-to-bracket me-1"></i> Log in</a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link btn-auth" href="/signup">Sign up</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link btn-auth" href="/login">Log in</a>
+        <li class="nav-item ms-1">
+          <a class="nav-link btn-auth bg-dark text-white shadow-sm" href="/signup" style="background:#0f172a !important;"><i class="fa-solid fa-user-plus me-1"></i> Sign up</a>
         </li>
         <% } %>
       </ul>

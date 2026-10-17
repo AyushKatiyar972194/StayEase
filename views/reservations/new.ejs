@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (data.success) {
                 reservationId = data.reservationId;
                 const options = {
-                    key: 'rzp_test_gi3G6jtIqXNtxv',
+                    key: '<%= typeof razorpayKeyId !== "undefined" && razorpayKeyId ? razorpayKeyId : "" %>',
                     amount: data.amount,
                     currency: "INR",
                     name: "StayEase",

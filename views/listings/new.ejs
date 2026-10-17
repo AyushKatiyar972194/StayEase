@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FortuneVila</title>
+    <title>New Listing - StayEase</title>
 </head> -->
 <% layout("/layouts/boilerplate")%>
 <body>
@@ -11,36 +11,141 @@
     <div class="row justify-content-center">
       <div class="col-12 col-md-10 col-lg-8">
         <h2 class="mb-4 fw-bold text-center display-5">Create a New Listing</h2>
+        <!-- Optional AI Listing Assistant Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: linear-gradient(135deg, #f0f4ff 0%, #f9fbfd 100%); border-left: 5px solid #4a6cf5 !important;">
+          <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+              <span class="bg-primary text-white rounded-circle p-2 me-2 d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+              </span>
+              <div>
+                <h5 class="fw-bold mb-0 text-dark">AI Listing Assistant <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6 rounded-pill ms-2">Optional</span></h5>
+                <small class="text-muted">Describe your property in plain words to auto-fill title, description, price & details</small>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <textarea id="ai-prompt-input" class="form-control border-light shadow-sm" rows="3" placeholder="e.g. I have a 2 BHK semi-furnished flat in Sector 62 Noida. Rent is 18000 per month. Parking, balcony, modular kitchen available. 5 mins from metro."></textarea>
+            </div>
+            
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" id="btn-ai-generate" class="btn btn-primary px-4 rounded-pill fw-semibold shadow-sm">
+                <span id="ai-spinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                <i class="fa-solid fa-sparkles me-1"></i> Generate with AI
+              </button>
+              <button type="button" id="btn-ai-reset-prompt" class="btn btn-outline-secondary rounded-pill btn-sm d-none">
+                Clear
+              </button>
+            </div>
+
+            <!-- Error / Warning Banner -->
+            <div id="ai-status-msg" class="alert alert-warning mt-3 mb-0 d-none" role="alert"></div>
+
+            <!-- AI Preview Card -->
+            <div id="ai-preview-card" class="mt-4 p-3 bg-white rounded-3 border d-none shadow-sm">
+              <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                <h6 class="fw-bold text-success mb-0"><i class="fa-solid fa-circle-check me-1"></i> AI Suggestions Generated</h6>
+                <span class="badge bg-light text-dark border">Review before applying</span>
+              </div>
+              <div class="row g-2 text-sm mb-3">
+                <div class="col-md-8">
+                  <strong>Title:</strong> <span id="prev-title" class="text-dark"></span>
+                </div>
+                <div class="col-md-4">
+                  <strong>Rent/Price:</strong> <span id="prev-price" class="text-dark"></span>
+                </div>
+                <div class="col-12">
+                  <strong>Description:</strong> <p id="prev-desc" class="text-muted small mb-1"></p>
+                </div>
+                <div class="col-md-4">
+                  <strong>Location:</strong> <span id="prev-location" class="text-dark"></span>
+                </div>
+                <div class="col-md-4">
+                  <strong>Bedrooms:</strong> <span id="prev-bedrooms" class="text-dark"></span>
+                </div>
+                <div class="col-md-4">
+                  <strong>Furnishing:</strong> <span id="prev-furnishing" class="text-dark"></span>
+                </div>
+                <div class="col-12" id="prev-amenities-container">
+                  <strong>Amenities:</strong> <div id="prev-amenities" class="d-inline"></div>
+                </div>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" id="btn-ai-apply" class="btn btn-success btn-sm px-3 rounded-pill fw-semibold">
+                  <i class="fa-solid fa-check me-1"></i> Apply Suggestions to Form
+                </button>
+                <button type="button" id="btn-ai-dismiss" class="btn btn-outline-secondary btn-sm rounded-pill">
+                  Dismiss
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
         <form method="POST" action="/listings" novalidate class="needs-validation p-4 rounded-4 shadow bg-white" enctype="multipart/form-data">
           <div class="row g-4">
             <div class="col-md-7">
               <div class="mb-3">
-                <label for="title" class="form-label fw-semibold">Title</label>
-                <input name="listing[title]" placeholder="Enter title" type="text" class="form-control form-control-lg" required>
+                <label for="listing-title" class="form-label fw-semibold"><i class="fa-solid fa-heading text-primary me-1"></i> Property Title</label>
+                <input id="listing-title" name="listing[title]" placeholder="e.g. Modern 2 BHK Flat with Balcony" type="text" class="form-control form-control-lg" required>
                 <div class="valid-feedback">Title looks good!</div>
               </div>
               <div class="mb-3">
-                <label for="description" class="form-label fw-semibold">Description</label>
-                <textarea name="listing[description]" class="form-control form-control-lg" type="text" required placeholder="Describe your place"></textarea>
+                <label for="listing-description" class="form-label fw-semibold"><i class="fa-solid fa-align-left text-primary me-1"></i> Description</label>
+                <textarea id="listing-description" name="listing[description]" class="form-control form-control-lg" rows="4" required placeholder="Describe amenities, neighborhood, and guest highlights"></textarea>
                 <div class="invalid-feedback">Please enter short description</div>
               </div>
               <div class="mb-3">
-                <label for="image" class="form-label fw-semibold">Upload Listing Image</label>
-                <input name="listing[image]" class="form-control border border-black border-opacity-50" type="file" id="verify-img" required>
+                <label for="verify-img" class="form-label fw-semibold"><i class="fa-solid fa-image text-success me-1"></i> Main Cover Image (Optional)</label>
+                <input name="listing[image]" class="form-control" type="file" id="verify-img">
+              </div>
+
+              <!-- Multi-Photo Categorized Upload -->
+              <div class="mb-3 p-3 bg-light rounded-3 border">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <label class="form-label fw-semibold mb-0 text-dark">
+                    <i class="fa-solid fa-images text-primary me-1"></i> Additional Photos (Categorized)
+                  </label>
+                  <button type="button" id="btn-add-photo-field" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="fa-solid fa-plus me-1"></i> Add Photo
+                  </button>
+                </div>
+                <small class="text-muted d-block mb-2">Tag each photo with its room/area category for tenants.</small>
+                
+                <div id="additional-photos-container">
+                  <div class="row g-2 mb-2 photo-field-row">
+                    <div class="col-md-7">
+                      <input name="listing[images]" type="file" class="form-control" accept="image/*">
+                    </div>
+                    <div class="col-md-5">
+                      <select name="listing[imageCategories]" class="form-select">
+                        <option value="Living Room">Living Room</option>
+                        <option value="Bedroom">Bedroom</option>
+                        <option value="Bathroom">Bathroom</option>
+                        <option value="Kitchen">Kitchen</option>
+                        <option value="Exterior">Exterior</option>
+                        <option value="Dining">Dining</option>
+                        <option value="Balcony">Balcony</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="col-md-5">
               <div class="mb-3">
-                <label for="price" class="form-label fw-semibold">Price</label>
-                <input name="listing[price]" placeholder="Enter price" class="form-control form-control-lg" type="number" required>
+                <label for="listing-price" class="form-label fw-semibold"><i class="fa-solid fa-indian-rupee-sign text-success me-1"></i> Price (₹ / night)</label>
+                <input id="listing-price" name="listing[price]" placeholder="e.g. 2500" class="form-control form-control-lg" type="number" required>
                 <div class="invalid-feedback">Price should be valid</div>
               </div>
               <div class="mb-3">
-                <label for="category" class="form-label fw-semibold">Category</label>
-                <select name="listing[category]" class="form-select form-select-lg" required>
+                <label for="listing-category" class="form-label fw-semibold"><i class="fa-solid fa-tags text-warning me-1"></i> Property Category</label>
+                <select id="listing-category" name="listing[category]" class="form-select form-select-lg" required>
                   <option value="1">Trending</option>
                   <option value="2">House</option>
-                  <option value="3">Apartment</option>
+                  <option value="3" selected>Apartment</option>
                   <option value="4">Cabin</option>
                   <option value="5">Castle</option>
                   <option value="6">Villa</option>
@@ -51,21 +156,38 @@
                 </select>
                 <div class="invalid-feedback">Please select a category</div>
               </div>
+              <div class="row">
+                <div class="col-6 mb-3">
+                  <label for="listing-bedrooms" class="form-label fw-semibold"><i class="fa-solid fa-bed text-primary me-1"></i> Bedrooms (BHK)</label>
+                  <input id="listing-bedrooms" name="listing[bedrooms]" placeholder="e.g. 2" class="form-control form-control-lg" type="number" min="0">
+                </div>
+                <div class="col-6 mb-3">
+                  <label for="listing-furnishing" class="form-label fw-semibold"><i class="fa-solid fa-couch text-warning me-1"></i> Furnishing</label>
+                  <select id="listing-furnishing" name="listing[furnishing]" class="form-select form-select-lg">
+                    <option value="">Select...</option>
+                    <option value="Unfurnished">Unfurnished</option>
+                    <option value="Semi-Furnished">Semi-Furnished</option>
+                    <option value="Fully Furnished">Fully Furnished</option>
+                  </select>
+                </div>
+              </div>
               <div class="mb-3">
-                <label for="location" class="form-label fw-semibold">Location</label>
-                <input name="listing[location]" placeholder="Enter location" class="form-control form-control-lg" type="text" required>
+                <label for="listing-location" class="form-label fw-semibold"><i class="fa-solid fa-location-dot text-danger me-1"></i> Location</label>
+                <input id="listing-location" name="listing[location]" placeholder="e.g. Sector 62, Noida" class="form-control form-control-lg" type="text" required>
                 <div class="invalid-feedback">Location should be valid</div>
               </div>
               <div class="mb-3">
-                <label for="country" class="form-label fw-semibold">Country</label>
-                <input name="listing[country]" placeholder="Enter country" class="form-control form-control-lg" type="text" required>
+                <label for="listing-country" class="form-label fw-semibold"><i class="fa-solid fa-earth-americas text-info me-1"></i> Country</label>
+                <input id="listing-country" name="listing[country]" placeholder="e.g. India" class="form-control form-control-lg" type="text" required value="India">
                 <div class="invalid-feedback">Country should be valid</div>
               </div>
             </div>
           </div>
           <hr class="my-4">
           <div class="d-flex justify-content-center">
-            <button class="btn btn-dark px-5 py-2 fs-5 add-btn">Add Listing</button>
+            <button id="addButton" class="btn btn-primary px-5 py-3 fs-5 rounded-pill shadow-lg fw-semibold">
+              <i class="fa-solid fa-cloud-arrow-up me-2"></i> Publish Property Listing
+            </button>
           </div>
         </form>
       </div>
@@ -73,55 +195,177 @@
   </div>
 
 <script>
-    let varify = document.getElementById("verify");
-    const fileInput = document.getElementById("verify-img");
-    const errorContainer = document.getElementById("errorContainer");
-    
-    fileInput.addEventListener("click", function () {
-      if (fileInput.files.length == 1) {
-        varify.checked = false;
-        return;
-      }
-    });
-    varify.addEventListener("click", function () {
-      const maxSize = 500 * 1024; // 100KB in bytes
-      console.log("click button");
-    
-      if (fileInput.files.length === 0) {
-        errorContainer.innerText = "Please select an image to upload.";
-        errorContainer.style.color = "red";
-        if (errorContainer.innerText != "") {
-          varify.checked = false;
-        }
-        return;
-      }
-    
-      const file = fileInput.files[0];
-      if (file.size > maxSize) {
-        errorContainer.innerText = "File size exceeds the limit (500KB).";
-        errorContainer.style.color = "red";
-        if (errorContainer.innerText != "") {
-          varify.checked = false;
-        }
-        return;
-      }
-      errorContainer.innerText = "";
-    });
-    
-    
-    const addButton = document.getElementById('addButton');
-        let isFirstClick = true;
-    
-        addButton.addEventListener('click', function (event) {
-            if (isFirstClick) {
-                // Perform the desired action on the first click (e.g., submit the form)
-                // You can replace this with the action you want to take on the first click
-                // For example: document.querySelector('form').submit();
-                isFirstClick = false; // Disable further clicks
-            } else {
-                event.preventDefault(); // Prevent subsequent clicks from taking any action
+    let currentAiData = null;
+
+    document.addEventListener("DOMContentLoaded", function() {
+      const btnAiGenerate = document.getElementById("btn-ai-generate");
+      const btnAiApply = document.getElementById("btn-ai-apply");
+      const btnAiDismiss = document.getElementById("btn-ai-dismiss");
+      const btnAiReset = document.getElementById("btn-ai-reset-prompt");
+      const aiPromptInput = document.getElementById("ai-prompt-input");
+      const aiSpinner = document.getElementById("ai-spinner");
+      const aiStatusMsg = document.getElementById("ai-status-msg");
+      const aiPreviewCard = document.getElementById("ai-preview-card");
+
+      if (btnAiGenerate) {
+        btnAiGenerate.addEventListener("click", async function() {
+          const prompt = aiPromptInput.value.trim();
+          if (!prompt) {
+            aiStatusMsg.innerText = "Please enter a short property description to generate suggestions.";
+            aiStatusMsg.classList.remove("d-none", "alert-warning");
+            aiStatusMsg.classList.add("alert-info");
+            return;
+          }
+
+          // Loading state
+          btnAiGenerate.disabled = true;
+          aiSpinner.classList.remove("d-none");
+          aiStatusMsg.classList.add("d-none");
+          aiPreviewCard.classList.add("d-none");
+
+          try {
+            const res = await fetch("/api/ai/generate-listing", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ prompt: prompt })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+              aiStatusMsg.innerText = data.message || "AI assistance is temporarily unavailable. You can continue manually.";
+              aiStatusMsg.classList.remove("d-none", "alert-info");
+              aiStatusMsg.classList.add("alert-warning");
+              return;
             }
+
+            // Success state - store and display preview
+            currentAiData = data.data;
+            document.getElementById("prev-title").innerText = currentAiData.title || "Not specified";
+            document.getElementById("prev-price").innerText = currentAiData.price ? `₹ ${currentAiData.price}` : "Not specified";
+            document.getElementById("prev-desc").innerText = currentAiData.description || "Not specified";
+            document.getElementById("prev-location").innerText = currentAiData.location || "Not specified";
+            document.getElementById("prev-bedrooms").innerText = currentAiData.bedrooms ? `${currentAiData.bedrooms} BHK` : "Not specified";
+            document.getElementById("prev-furnishing").innerText = currentAiData.furnishing || "Not specified";
+
+            const amElem = document.getElementById("prev-amenities");
+            if (currentAiData.amenities && currentAiData.amenities.length > 0) {
+              amElem.innerHTML = currentAiData.amenities.map(a => `<span class="badge bg-secondary-subtle text-dark border me-1">${a}</span>`).join(" ");
+            } else {
+              amElem.innerText = "None listed";
+            }
+
+            aiPreviewCard.classList.remove("d-none");
+            if (btnAiReset) btnAiReset.classList.remove("d-none");
+
+          } catch (err) {
+            console.error("AI Request Failed:", err);
+            aiStatusMsg.innerText = "AI assistance is temporarily unavailable. You can continue manually.";
+            aiStatusMsg.classList.remove("d-none");
+            aiStatusMsg.classList.add("alert-warning");
+          } finally {
+            btnAiGenerate.disabled = false;
+            aiSpinner.classList.add("d-none");
+          }
         });
-    </script>
+      }
+
+      if (btnAiApply) {
+        btnAiApply.addEventListener("click", function() {
+          if (!currentAiData) return;
+
+          if (currentAiData.title) document.getElementById("listing-title").value = currentAiData.title;
+          if (currentAiData.description) document.getElementById("listing-description").value = currentAiData.description;
+          if (currentAiData.price !== null && currentAiData.price !== undefined) document.getElementById("listing-price").value = currentAiData.price;
+          if (currentAiData.location) document.getElementById("listing-location").value = currentAiData.location;
+          if (currentAiData.country) document.getElementById("listing-country").value = currentAiData.country;
+          if (currentAiData.category) document.getElementById("listing-category").value = currentAiData.category;
+          if (currentAiData.bedrooms !== null && currentAiData.bedrooms !== undefined) document.getElementById("listing-bedrooms").value = currentAiData.bedrooms;
+          if (currentAiData.furnishing) document.getElementById("listing-furnishing").value = currentAiData.furnishing;
+
+          // Briefly highlight populated fields
+          ["listing-title", "listing-description", "listing-price", "listing-location", "listing-country", "listing-category", "listing-bedrooms", "listing-furnishing"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.value) {
+              el.classList.add("border-success");
+              setTimeout(() => el.classList.remove("border-success"), 3000);
+            }
+          });
+
+          aiStatusMsg.innerText = "✓ Suggestions applied to form! You can review and edit before submitting.";
+          aiStatusMsg.classList.remove("d-none", "alert-warning");
+          aiStatusMsg.classList.add("alert-success");
+          aiPreviewCard.classList.add("d-none");
+        });
+      }
+
+      if (btnAiDismiss) {
+        btnAiDismiss.addEventListener("click", function() {
+          aiPreviewCard.classList.add("d-none");
+        });
+      }
+
+      if (btnAiReset) {
+        btnAiReset.addEventListener("click", function() {
+          aiPromptInput.value = "";
+          aiPreviewCard.classList.add("d-none");
+          aiStatusMsg.classList.add("d-none");
+          btnAiReset.classList.add("d-none");
+        });
+      }
+    });
+
+    const fileInput = document.getElementById("verify-img");
+    const addButton = document.getElementById('addButton');
+    const newListingForm = document.querySelector('form.needs-validation');
+
+    if (newListingForm && addButton) {
+      newListingForm.addEventListener('submit', function (event) {
+        if (!newListingForm.checkValidity()) {
+          event.preventDefault();
+          event.stopPropagation();
+        } else {
+          addButton.disabled = true;
+          addButton.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Creating Listing...`;
+        }
+      });
+    }
+
+    // Dynamic Multi-Photo Row Adder
+    const btnAddPhotoField = document.getElementById("btn-add-photo-field");
+    const photosContainer = document.getElementById("additional-photos-container");
+
+    if (btnAddPhotoField && photosContainer) {
+      btnAddPhotoField.addEventListener("click", function() {
+        const row = document.createElement("div");
+        row.className = "row g-2 mb-2 photo-field-row";
+        row.innerHTML = `
+          <div class="col-md-7">
+            <input name="listing[images]" type="file" class="form-control" accept="image/*">
+          </div>
+          <div class="col-md-4">
+            <select name="listing[imageCategories]" class="form-select">
+              <option value="Living Room">Living Room</option>
+              <option value="Bedroom">Bedroom</option>
+              <option value="Bathroom">Bathroom</option>
+              <option value="Kitchen">Kitchen</option>
+              <option value="Exterior">Exterior</option>
+              <option value="Dining">Dining</option>
+              <option value="Balcony">Balcony</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="col-md-1 d-flex align-items-center">
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-circle p-1" onclick="this.closest('.photo-field-row').remove();">
+              <i class="fa-solid fa-times"></i>
+            </button>
+          </div>
+        `;
+        photosContainer.appendChild(row);
+      });
+    }
+</script>
 </body>
 <!-- </html> -->
