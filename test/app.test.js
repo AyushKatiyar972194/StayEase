@@ -28,6 +28,11 @@ const { evaluateListingQuality, mapPropertyTypeToCategory } = require("../servic
 const Review = require("../models/review.js");
 const Reservation = require("../models/reservation.js");
 const app = require("../app.js");
+const vercelEntry = require("../api/index.js");
+
+test("vercel entrypoint exports the Express app", () => {
+    assert.equal(vercelEntry, app);
+});
 
 test("helpers: escapeRegex prevents invalid regex syntax errors", () => {
     const raw = "C++ (Sector 62) [Noida]?*";

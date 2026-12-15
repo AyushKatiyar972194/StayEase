@@ -29,9 +29,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(methodOverride("_method"));
 app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "/views"));
+app.set("views", path.join(__dirname, "views"));
 app.engine("ejs", engine);
-app.use(express.static(path.join(__dirname, "/public")));
+app.use(express.static(path.join(__dirname, "public")));
+
+// Lightweight health check available even before session/DB initialization
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        dbState: mongoose.connection.readyState,
+        dbConfigured: Boolean(process.env.ATLASDB_URL),
+        uptime: Math.floor(process.uptime()),
+    });
+});
 
 const LOCAL_DB_URL = "mongodb://127.0.0.1:27017/stayease";
 const dbUrl = process.env.ATLASDB_URL || LOCAL_DB_URL;
@@ -42,19 +52,28 @@ if (process.env.NODE_ENV === "production" && !process.env.SECRET) {
 }
 
 async function connectDatabase() {
-    try {
-        await mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 5000 });
-        console.log("connected to DB");
-    } catch (err) {
-        if (process.env.NODE_ENV !== "production" && dbUrl !== LOCAL_DB_URL) {
-            console.warn("Primary ATLASDB_URL unreachable, falling back to local MongoDB:", err.message);
-            await mongoose.connect(LOCAL_DB_URL, { serverSelectionTimeoutMS: 5000 });
-            console.log("connected to local fallback DB");
-        } else {
-            throw err;
-        }
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection.getClient();
     }
-    return mongoose.connection.getClient();
+    if (!globalThis.__stayeaseDbPromise) {
+        globalThis.__stayeaseDbPromise = (async () => {
+            try {
+                await mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 5000 });
+                console.log("connected to DB");
+            } catch (err) {
+                if (process.env.NODE_ENV !== "production" && dbUrl !== LOCAL_DB_URL) {
+                    console.warn("Primary ATLASDB_URL unreachable, falling back to local MongoDB:", err.message);
+                    await mongoose.connect(LOCAL_DB_URL, { serverSelectionTimeoutMS: 5000 });
+                    console.log("connected to local fallback DB");
+                } else {
+                    globalThis.__stayeaseDbPromise = null;
+                    throw err;
+                }
+            }
+            return mongoose.connection.getClient();
+        })();
+    }
+    return globalThis.__stayeaseDbPromise;
 }
 
 const sessionOptions = {
@@ -223,15 +242,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// Health & Root routes
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        status: "ok",
-        dbState: mongoose.connection.readyState,
-        uptime: Math.floor(process.uptime()),
-    });
-});
-
+// Root & Contact routes
 app.get("/", (req, res) => {
     res.redirect("/listings");
 });
@@ -293,7 +304,7 @@ app.use((err, req, res, next) => {
     if (err.name === "MulterError") {
         statusCode = 400;
         if (err.code === "LIMIT_FILE_SIZE") {
-            message = "Uploaded image is too large. Maximum allowed size is 5 MB per file.";
+            message = "Uploaded image is too large. Maximum allowed size is 4 MB per file.";
         }
     } else if (err.name === "CastError") {
         statusCode = 404;

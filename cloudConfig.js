@@ -9,7 +9,7 @@ if (process.env.CLOUD_NAME && process.env.CLOUD_API_KEY && process.env.CLOUD_API
     });
 }
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4 MB (fits within Vercel 4.5 MB body limit)
 
 const storage = new CloudinaryStorage({
     cloudinary: cloudinary,
