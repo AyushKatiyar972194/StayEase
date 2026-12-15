@@ -58,7 +58,7 @@ async function connectDatabase() {
     if (!globalThis.__stayeaseDbPromise) {
         globalThis.__stayeaseDbPromise = (async () => {
             try {
-                await mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 5000 });
+                await mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 15000 });
                 console.log("connected to DB");
             } catch (err) {
                 if (process.env.NODE_ENV !== "production" && dbUrl !== LOCAL_DB_URL) {
@@ -90,17 +90,26 @@ const sessionOptions = {
 
 const hasRemoteDb = Boolean(process.env.ATLASDB_URL);
 if (process.env.SKIP_MONGO_STORE !== "true" && (process.env.NODE_ENV !== "production" || hasRemoteDb)) {
-    const clientPromise = connectDatabase().catch((err) => {
-        console.error("Database connection error:", err.message);
-        throw err;
-    });
-    const store = MongoStore.create({
-        clientPromise,
-        crypto: {
-            secret: sessionSecret,
-        },
-        touchAfter: 24 * 3600,
-    });
+    const store = (process.env.NODE_ENV === "production" && hasRemoteDb)
+        ? MongoStore.create({
+            mongoUrl: dbUrl,
+            mongoOptions: { serverSelectionTimeoutMS: 15000, maxPoolSize: 5 },
+            crypto: {
+                secret: sessionSecret,
+            },
+            touchAfter: 24 * 3600,
+        })
+        : MongoStore.create({
+            clientPromise: connectDatabase().catch((err) => {
+                console.error("Database connection error:", err.message);
+                throw err;
+            }),
+            crypto: {
+                secret: sessionSecret,
+            },
+            touchAfter: 24 * 3600,
+        });
+
     if (store.collectionP && typeof store.collectionP.catch === "function") {
         store.collectionP.catch((err) => {
             console.error("MongoStore initialization error:", err.message);
