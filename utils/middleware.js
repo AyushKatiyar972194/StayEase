@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
-const Listing = require("./models/listing.js");
-const ExpressError = require("./utils/ExpressError.js");
-const { listingSchema, reviewSchema } = require("./schema.js");
-const Review = require("./models/review.js");
-const { wantsJson, sanitizeRedirectUrl } = require("./utils/helpers.js");
+const Listing = require("../models/listing.js");
+const ExpressError = require("./ExpressError.js");
+const { listingSchema, reviewSchema } = require("../schema.js");
+const Review = require("../models/review.js");
+const { wantsJson, sanitizeRedirectUrl } = require("./helpers.js");
 
 module.exports.isLoggedIn = (req, res, next) => {
     if (!req.isAuthenticated() || !req.user) {

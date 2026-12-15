@@ -5,7 +5,7 @@ const {
   validateReview,
   isLoggedIn,
   isReviewAuthor,
-} = require("../middleware.js");
+} = require("../utils/middleware.js");
 
 const { createReview, deleteReview } = require("../controllers/reviews.js");
 

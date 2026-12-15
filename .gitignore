@@ -8,3 +8,6 @@ tempCodeRunnerFile.js
 .opencode/
 .omnirush/
 output/
+
+.vercel
+.env*
