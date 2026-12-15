@@ -1,16 +1,16 @@
 <% layout("/layouts/boilerplate")%>
 <div class="row mt-5 mb-5 justify-content-center">
   <div class="col-12 col-md-7 col-lg-5">
-    <div class="card border-0 shadow-sm rounded-4 text-center p-4 bg-white">
+    <div class="surface-card text-center p-4 p-md-5">
       <div class="mb-3 text-danger" style="font-size: 2.5rem;">
         <i class="fa-solid fa-circle-exclamation"></i>
       </div>
       <h4 class="fw-bold text-dark mb-2">Error <%= typeof statusCode !== 'undefined' ? statusCode : '' %></h4>
-      <div class="alert alert-danger mb-3" role="alert">
+      <div class="alert alert-danger rounded-3 mb-3" role="alert">
         <p class="mb-0"><%= message %></p>
       </div>
       <div>
-        <a href="/listings" class="btn btn-primary rounded-pill px-4">
+        <a href="/listings" class="btn btn-brand-primary rounded-pill px-4">
           <i class="fa-solid fa-house me-1"></i> Back to Explore
         </a>
       </div>

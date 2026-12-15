@@ -1,117 +1,50 @@
-<style>
-.site-footer-premium {
-  background: #0f172a;
-  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
-  color: #94a3b8;
-  padding: 3.5rem 0 1.5rem 0;
-  font-size: 0.95rem;
-  border-top: 1px solid #1e293b;
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: auto;
-}
-
-.site-footer-premium a {
-  color: #cbd5e1;
-  text-decoration: none;
-  transition: color 0.2s ease, text-shadow 0.2s ease;
-}
-
-.site-footer-premium a:hover {
-  color: #38bdf8;
-  text-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
-}
-
-.footer-brand-title {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: 0.5px;
-}
-
-.footer-section-heading {
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #f8fafc;
-  margin-bottom: 1rem;
-}
-
-.footer-social-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #f1f5f9;
-  font-size: 0.95rem;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.footer-social-icon:hover {
-  background: #0284c7;
-  color: #ffffff;
-  transform: translateY(-2px);
-}
-
-.footer-divider {
-  border-color: #1e293b;
-  margin: 2rem 0 1.5rem 0;
-  opacity: 0.8;
-}
-</style>
-
 <footer class="site-footer-premium">
   <div class="container-fluid px-3 px-md-5">
     <div class="row g-4 mb-2">
       <!-- Brand Column -->
       <div class="col-12 col-md-6 col-lg-4">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <i class="fa-regular fa-compass fs-3 text-primary"></i>
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="brand-mark"><i class="fa-solid fa-compass"></i></span>
           <span class="footer-brand-title">StayEase</span>
         </div>
-        <p class="text-secondary small leading-relaxed mb-3" style="max-width: 320px;">
-          Next-generation AI-assisted property rental & booking platform. Natural search, verified listings, and personalized recommendations.
+        <p class="text-secondary small lh-base mb-3" style="max-width: 340px;">
+          Curated homes, apartments, and stays powered by natural-language search, transparent pricing, and instant Razorpay reservations.
         </p>
         <div class="d-flex gap-2 flex-wrap">
-          <a href="#" class="footer-social-icon" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-          <a href="#" class="footer-social-icon" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
-          <a href="#" class="footer-social-icon" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-          <a href="#" class="footer-social-icon" title="GitHub"><i class="fa-brands fa-github"></i></a>
+          <a href="#" class="footer-social-icon" aria-label="Facebook" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+          <a href="#" class="footer-social-icon" aria-label="Instagram" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
+          <a href="#" class="footer-social-icon" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="https://github.com/AyushKatiyar972194/StayEase" target="_blank" rel="noopener" class="footer-social-icon" aria-label="GitHub" title="GitHub"><i class="fa-brands fa-github"></i></a>
         </div>
       </div>
 
       <!-- Quick Links -->
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="footer-section-heading">Quick Explore</div>
+      <div class="col-6 col-sm-4 col-lg-3">
+        <div class="footer-section-heading">Explore</div>
         <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-          <li><a href="/listings"><i class="fa-solid fa-angle-right me-1 text-primary"></i> Explore Properties</a></li>
-          <li><a href="/listings/new"><i class="fa-solid fa-angle-right me-1 text-primary"></i> Host Property</a></li>
-          <li><a href="/reservations/my-reservations"><i class="fa-solid fa-angle-right me-1 text-primary"></i> My Reservations</a></li>
+          <li><a href="/listings"><i class="fa-solid fa-angle-right me-1 text-info"></i> Browse Homes & Stays</a></li>
+          <li><a href="/listings/new"><i class="fa-solid fa-angle-right me-1 text-info"></i> List Your Property</a></li>
+          <li><a href="/reservations/my-reservations"><i class="fa-solid fa-angle-right me-1 text-info"></i> My Bookings</a></li>
         </ul>
       </div>
 
-      <!-- AI Features -->
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="footer-section-heading">AI Innovations</div>
+      <!-- Smart Tools -->
+      <div class="col-6 col-sm-4 col-lg-3">
+        <div class="footer-section-heading">Smart Features</div>
         <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-          <li><a href="/listings"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> AI Search</a></li>
-          <li><a href="/listings/new"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> AI Listing Assistant</a></li>
-          <li><a href="/listings"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> AI Comparison</a></li>
+          <li><a href="/listings"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> Natural Search</a></li>
+          <li><a href="/listings/new"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i> Host Assistant</a></li>
+          <li><a href="/listings"><i class="fa-solid fa-code-compare me-1 text-warning"></i> Compare Stays</a></li>
         </ul>
       </div>
 
-      <!-- Trust & Legal -->
-      <div class="col-12 col-sm-6 col-lg-2">
-        <div class="footer-section-heading">Legal & Trust</div>
+      <!-- Support -->
+      <div class="col-12 col-sm-4 col-lg-2">
+        <div class="footer-section-heading">Support</div>
         <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-          <li><a href="#">Privacy Policy</a></li>
-          <li><a href="#">Terms of Service</a></li>
-          <li><a href="#">Security & Trust</a></li>
+          <li><a href="/contact">Help & Support</a></li>
+          <li><a href="/contact">Cancellation Policy</a></li>
+          <li><a href="/health">System Status</a></li>
         </ul>
       </div>
     </div>
@@ -120,10 +53,12 @@
 
     <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 small text-secondary text-center text-md-start">
       <div>
-        Copyright &copy; 2025 All Rights Reserved by <a href="#" class="fw-bold text-white">Ayush Katiyar</a>.
+        &copy; 2026 StayEase by <span class="fw-semibold text-white">Ayush Katiyar</span>. All rights reserved.
       </div>
       <div>
-        <span class="badge bg-dark border border-secondary text-secondary font-monospace"><i class="fa-solid fa-bolt text-warning me-1"></i> Powered by StayEase AI</span>
+        <span class="badge bg-dark border border-secondary text-light fw-medium px-3 py-2 rounded-pill">
+          <i class="fa-solid fa-shield-halved text-success me-1"></i> Verified Stays & Secure Checkout
+        </span>
       </div>
     </div>
   </div>

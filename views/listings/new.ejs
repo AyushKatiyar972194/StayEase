@@ -1,23 +1,29 @@
 <% layout("/layouts/boilerplate")%>
-  <div class="container py-5">
+  <div class="container py-4 py-md-5">
     <div class="row justify-content-center">
       <div class="col-12 col-md-10 col-lg-8">
-        <h2 class="mb-4 fw-bold text-center display-5">Create a New Listing</h2>
-        <!-- Optional AI Listing Assistant Card -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: linear-gradient(135deg, #f0f4ff 0%, #f9fbfd 100%); border-left: 5px solid #4a6cf5 !important;">
+        <div class="text-center mb-4">
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 mb-2 fw-semibold">
+            <i class="fa-solid fa-house-circle-check me-1"></i> Host Portal
+          </span>
+          <h2 class="fw-bold display-6 text-dark mb-1">List Your Property</h2>
+          <p class="text-muted mb-0">Publish a verified stay with smart room categorization and instant AI framing</p>
+        </div>
+        <!-- Optional AI Property Assistant Card -->
+        <div class="ai-accent-card mb-4">
           <div class="card-body p-4">
             <div class="d-flex align-items-center mb-3">
               <span class="bg-primary text-white rounded-circle p-2 me-2 d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
               </span>
               <div>
-                <h5 class="fw-bold mb-0 text-dark">AI Listing Assistant <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6 rounded-pill ms-2">Optional</span></h5>
-                <small class="text-muted">Describe your property in plain words to auto-fill title, description, price & details</small>
+                <h5 class="fw-bold mb-0 text-dark">AI Property Assistant <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill ms-2 small">Optional</span></h5>
+                <small class="text-muted">Describe your property in plain words to auto-fill title, description, price &amp; details</small>
               </div>
             </div>
             
             <div class="mb-3">
-              <textarea id="ai-prompt-input" class="form-control border-light shadow-sm" rows="3" placeholder="e.g. I have a 2 BHK semi-furnished flat in Sector 62 Noida. Rent is 18000 per month. Parking, balcony, modular kitchen available. 5 mins from metro."></textarea>
+              <textarea id="ai-prompt-input" class="form-control border shadow-sm" rows="3" placeholder="e.g. I have a 2 BHK semi-furnished flat in Sector 62 Noida. Rent is 18000 per month. Parking, balcony, modular kitchen available. 5 mins from metro."></textarea>
             </div>
             
             <div class="d-flex align-items-center gap-2">
@@ -75,7 +81,7 @@
           </div>
         </div>
 
-        <form method="POST" action="/listings" novalidate class="needs-validation p-4 rounded-4 shadow bg-white" enctype="multipart/form-data">
+        <form method="POST" action="/listings" novalidate class="needs-validation surface-card p-4 p-md-5" enctype="multipart/form-data">
           <div class="row g-4">
             <div class="col-md-7">
               <div class="mb-3">
@@ -181,8 +187,8 @@
           </div>
           <hr class="my-4">
           <div class="d-flex justify-content-center">
-            <button id="addButton" class="btn btn-primary px-5 py-3 fs-5 rounded-pill shadow-lg fw-semibold">
-              <i class="fa-solid fa-cloud-arrow-up me-2"></i> Publish Property Listing
+            <button id="addButton" class="btn btn-brand-primary px-5 py-3 fs-5 rounded-pill fw-semibold">
+              <i class="fa-solid fa-cloud-arrow-up me-2"></i> Publish Property
             </button>
           </div>
         </form>

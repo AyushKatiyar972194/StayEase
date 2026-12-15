@@ -1,11 +1,13 @@
 <% layout("/layouts/boilerplate")%>
 
-<div class="login-bg d-flex align-items-center justify-content-center min-vh-100">
-  <div class="login-card p-4 p-md-5 rounded-4 shadow bg-white mx-2" style="max-width: 400px; width: 100%;">
-    <div class="text-center mb-3">
-      <img src="/images/logo.png" alt="StayEase" style="height:48px;width:auto;" onerror="this.style.display='none'">
-      <h1 class="fw-bold fs-3 mt-2 mb-1">Welcome Back</h1>
-      <div class="text-muted mb-2">Login to your StayEase account</div>
+<div class="login-bg d-flex align-items-center justify-content-center">
+  <div class="login-card p-4 p-md-5 mx-2" style="max-width: 430px; width: 100%;">
+    <div class="text-center mb-4">
+      <span class="brand-mark mx-auto mb-3" style="width: 44px; height: 44px; font-size: 1.2rem;">
+        <i class="fa-solid fa-compass"></i>
+      </span>
+      <h1 class="fw-bold fs-3 mb-1 text-dark">Welcome Back</h1>
+      <div class="text-muted small">Sign in to manage stays, bookings, and saved properties</div>
     </div>
     <% if (typeof isGoogleAuthEnabled === 'undefined' || isGoogleAuthEnabled) { %>
     <a href="/auth/google" class="google-btn-auth mb-3" style="text-decoration: none;">
@@ -44,10 +46,10 @@
         </div>
         <a href="/forgot-password" class="small text-decoration-none">Forgot Password?</a>
       </div>
-      <button class="btn btn-success btn-lg w-100 mb-2">Login</button>
+      <button class="btn btn-brand-primary btn-lg w-100 rounded-pill mb-3">Sign in</button>
       <div class="text-center mt-2">
-        <span class="text-muted">Don't have an account?</span>
-        <a href="/signup" class="fw-semibold text-decoration-none">Sign up</a>
+        <span class="text-muted small">Don't have an account?</span>
+        <a href="/signup" class="fw-semibold text-decoration-none ms-1">Create account</a>
       </div>
     </form>
   </div>

@@ -1,118 +1,161 @@
 <% layout("/layouts/boilerplate")%>
 <style>
-body {
-  background: #f6f7fb;
-}
 .header-img-wrap {
   position: relative;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
 }
 .header-img {
   width: 100%;
-  height: 380px;
+  height: 430px;
   object-fit: cover;
-  border-radius: 1.5rem;
-  box-shadow: 0 4px 32px rgba(0,0,0,0.10);
+  display: block;
 }
 .header-gradient {
   position: absolute;
-  left: 0; right: 0; bottom: 0; top: 0;
-  border-radius: 1.5rem;
-  background: linear-gradient(180deg,rgba(0,0,0,0.10) 40%,rgba(0,0,0,0.55) 100%);
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.14) 25%, rgba(15, 23, 42, 0.82) 100%);
+}
+.header-back-pill {
+  position: absolute;
+  top: 1.2rem;
+  left: 1.2rem;
+  z-index: 3;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+.header-back-pill:hover {
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
 }
 .header-content {
   position: absolute;
-  left: 0; bottom: 0;
-  padding: 2.5rem 2rem 1.5rem 2rem;
+  left: 0;
+  bottom: 0;
+  padding: 2.25rem 2.25rem 1.75rem 2.25rem;
   color: #fff;
   z-index: 2;
-  max-width: 80%;
+  max-width: 82%;
 }
 .header-title {
-  font-size: 2.4rem;
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
   font-weight: 800;
-  margin-bottom: 0.5rem;
-  text-shadow: 2px 2px 12px rgba(0,0,0,0.18);
+  letter-spacing: -0.025em;
+  margin-bottom: 0.45rem;
+  text-shadow: 0 2px 16px rgba(0,0,0,0.28);
 }
 .header-location {
-  font-size: 1.15rem;
-  opacity: 0.95;
+  font-size: 1.05rem;
+  opacity: 0.96;
   font-weight: 500;
-  text-shadow: 1px 1px 8px rgba(0,0,0,0.12);
+  color: #e2e8f0;
 }
 .card-custom {
-  border-radius: 1.25rem;
-  box-shadow: 0 2px 16px rgba(0,0,0,0.09);
-  border: none;
-  margin-bottom: 2rem;
-  transition: box-shadow 0.2s;
+  background: #ffffff;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-light);
+  margin-bottom: 1.75rem;
+  transition: box-shadow var(--transition-smooth);
 }
 .card-custom:hover {
-  box-shadow: 0 6px 32px rgba(0,0,0,0.13);
+  box-shadow: var(--shadow-md);
 }
 .price-tag {
-  color: #28a745;
-  font-size: 1.3rem;
-  font-weight: 700;
-}
-#map-container {
-  min-height: 350px;
-  background: #f8f9fa;
-  border-radius: 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 2rem;
-  padding: 1.5rem;
-  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+  color: #0f172a;
+  font-size: 1.35rem;
+  font-weight: 800;
 }
 #map {
-  height: 320px;
+  height: 340px;
   width: 100%;
-  max-width: 600px;
-  border-radius: 1rem;
-  border: 1.5px solid #e9ecef;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-light);
   background: #fff;
 }
 .review-card {
-  border-radius: 1rem;
-  border: 1px solid #e9ecef;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 6px rgba(0,0,0,0.04);
-  transition: box-shadow 0.2s;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  height: 100%;
 }
 .review-card:hover {
-  box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
 }
 .review-avatar {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   object-fit: cover;
-  margin-right: 0.75rem;
-  background: #e9ecef;
-  display: inline-block;
+  background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.gallery-thumb-card {
+  min-height: 165px;
+  background: #f1f5f9;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.gallery-img {
+  object-fit: cover;
+  height: 165px;
+  transition: transform 0.35s ease;
+}
+.gallery-thumb-card:hover .gallery-img {
+  transform: scale(1.05);
 }
 .sticky-sidebar {
   position: sticky;
-  top: 2.5rem;
+  top: 5.5rem;
 }
 @media (max-width: 991px) {
   .sticky-sidebar { position: static; }
-  .header-img { height: 220px; }
-  .header-content { max-width: 100%; padding: 1.2rem; }
+  .header-img { height: 260px; }
+  .header-content { max-width: 100%; padding: 1.25rem; }
 }
 </style>
 
-<div class="container py-4">
+<div class="container py-3 py-md-4">
   <!-- Header -->
   <div class="header-img-wrap">
-    <img src="<%= listing.image?.url || listing.image || '/images/placeholder.png' %>" class="header-img w-100" alt="<%= listing.title %>">
+    <a href="/listings" class="header-back-pill">
+      <i class="fa-solid fa-arrow-left me-1"></i> Back to Stays
+    </a>
+    <img src="<%= listing.image?.url || listing.image || '/images/placeholder.png' %>" class="header-img w-100" alt="<%= listing.title %>" onerror="this.onerror=null;this.src='/images/placeholder.png';">
     <div class="header-gradient"></div>
     <div class="header-content">
+      <% if (listing.furnishing || listing.bedrooms) { %>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <% if (listing.bedrooms) { %>
+            <span class="glass-badge"><i class="fa-solid fa-bed me-1"></i> <%= listing.bedrooms %> BHK</span>
+          <% } %>
+          <% if (listing.furnishing) { %>
+            <span class="glass-badge"><%= listing.furnishing %></span>
+          <% } %>
+        </div>
+      <% } %>
       <h1 class="header-title"><%= listing.title %></h1>
       <div class="header-location">
-        <i class="fas fa-map-marker-alt me-2"></i>
+        <i class="fa-solid fa-location-dot text-danger me-2"></i>
         <%= listing.location %>, <%= listing.country %>
       </div>
     </div>
@@ -126,13 +169,13 @@ body {
   %>
 
   <% if (allPhotos.length > 0) { %>
-    <div class="card border-0 shadow-sm rounded-4 my-4 p-4" style="background: #ffffff;">
+    <div class="surface-card my-4 p-4">
       <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
         <div>
           <h4 class="fw-bold mb-0 text-dark">
-            <i class="fa-solid fa-camera-retro text-primary me-2"></i> Categorized Property Gallery
+            <i class="fa-solid fa-camera-retro text-primary me-2"></i> Property Gallery
           </h4>
-          <small class="text-muted">Browse photos tagged by room area (Living Room, Bedroom, Bathroom, Kitchen, Exterior, etc.)</small>
+          <small class="text-muted">Browse photos organized by space &mdash; click any photo to enlarge</small>
         </div>
         
         <!-- Category Filter Pills -->
@@ -154,9 +197,9 @@ body {
       <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3" id="gallery-grid">
         <% allPhotos.forEach((photo, idx) => { %>
           <div class="col gallery-item" data-category="<%= photo.category || 'Living Room' %>">
-            <div class="position-relative overflow-hidden rounded-3 shadow-sm h-100" style="min-height: 160px; background: #f8f9fa;">
-              <img src="<%= photo.url %>" class="w-100 h-100 rounded-3 gallery-img" alt="<%= photo.category %> photo" style="object-fit: cover; height: 160px; transition: transform 0.3s ease;" onerror="this.onerror=null;this.src='/images/placeholder.png';">
-              <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 start-0 m-2 px-2 py-1 rounded-pill small">
+            <div class="position-relative overflow-hidden shadow-sm h-100 gallery-thumb-card" onclick="openGalleryLightbox(this.querySelector('img'))">
+              <img src="<%= photo.url %>" class="w-100 h-100 gallery-img" alt="<%= photo.category || 'Living Room' %> photo" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.png';">
+              <span class="glass-badge position-absolute top-0 start-0 m-2">
                 <i class="fa-solid fa-tag me-1"></i><%= photo.category || 'Living Room' %>
               </span>
             </div>
@@ -166,56 +209,88 @@ body {
     </div>
   <% } %>
 
-  <div class="row g-5">
+  <div class="row g-4 g-lg-5">
     <!-- Main Content -->
     <div class="col-lg-7">
-      <div class="card card-custom mb-4">
+      <div class="surface-card mb-4">
         <div class="card-body p-4">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span>Hosted by <strong>
-              <% if (listing.owner) { 
-                let displayName = listing.owner.displayName;
-                if (!displayName && listing.owner.name) {
-                  const rawOwnerName = typeof listing.owner.get === 'function' ? listing.owner.get('name') : listing.owner.name;
-                  if (typeof rawOwnerName === 'string') {
-                    displayName = rawOwnerName;
-                  } else {
-                    let givenName = rawOwnerName.givenName || '';
-                    let familyName = rawOwnerName.familyName || '';
-                    displayName = `${givenName} ${familyName}`.trim() || listing.owner.username;
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-3">
+              <% 
+                let displayName = 'Host';
+                if (listing.owner) { 
+                  displayName = listing.owner.displayName;
+                  if (!displayName && listing.owner.name) {
+                    const rawOwnerName = typeof listing.owner.get === 'function' ? listing.owner.get('name') : listing.owner.name;
+                    if (typeof rawOwnerName === 'string') {
+                      displayName = rawOwnerName;
+                    } else {
+                      let givenName = rawOwnerName.givenName || '';
+                      let familyName = rawOwnerName.familyName || '';
+                      displayName = `${givenName} ${familyName}`.trim() || listing.owner.username;
+                    }
                   }
+                  displayName = displayName || listing.owner.username || 'Host';
+                } else {
+                  displayName = 'Unknown Host';
                 }
-                displayName = displayName || listing.owner.username || 'Host';
               %>
-                <%= displayName %>
-              <% } else { %>
-                Unknown Host
+              <span class="review-avatar"><%= displayName.charAt(0).toUpperCase() %></span>
+              <div>
+                <div class="small text-muted">Hosted by</div>
+                <strong class="text-dark"><%= displayName %></strong>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+              <% 
+              let currentUserId = null;
+              if(currUser && currUser._id) {
+                  currentUserId = currUser._id.toString();
+              }
+              let ownerId = listing.owner?._id?.toString();
+              if(currentUserId && ownerId && currentUserId === ownerId) { %>
+                  <div class="btn-group">
+                      <a href="/listings/<%= listing._id %>/edit" class="btn btn-sm btn-outline-primary rounded-start-pill px-3">
+                          <i class="fas fa-edit me-1"></i> Edit
+                      </a>
+                      <button class="btn btn-sm btn-outline-danger rounded-end-pill px-3" onclick="deleteListing('<%= listing._id %>')">
+                          <i class="fas fa-trash me-1"></i> Delete
+                      </button>
+                  </div>
               <% } %>
-            </strong></span>
-            <% 
-            let currentUserId = null;
-            if(currUser && currUser._id) {
-                currentUserId = currUser._id.toString();
-            }
-            let ownerId = listing.owner?._id?.toString();
-            if(currentUserId && ownerId && currentUserId === ownerId) { %>
-                <div class="btn-group">
-                    <a href="/listings/<%= listing._id %>/edit" class="btn btn-sm btn-outline-primary">
-                        <i class="fas fa-edit"></i> Edit
-                    </a>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteListing('<%= listing._id %>')">
-                        <i class="fas fa-trash"></i> Delete
-                    </button>
-                </div>
-            <% } %>
-            <span class="price-tag">₹<%= (listing.price || 0).toLocaleString("en-IN") %> <small class="text-muted">/night</small></span>
+              <span class="price-tag">&#8377;<%= (listing.price || 0).toLocaleString("en-IN") %> <small class="text-muted fw-normal fs-6">/night</small></span>
+            </div>
           </div>
-          <p class="mb-0" style="font-size:1.13rem;line-height:1.7;"><%= listing.description %></p>
+
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <% if (listing.bedrooms) { %>
+              <span class="spec-pill"><i class="fa-solid fa-bed text-primary"></i> <%= listing.bedrooms %> BHK</span>
+            <% } %>
+            <% if (listing.furnishing) { %>
+              <span class="spec-pill"><i class="fa-solid fa-couch text-primary"></i> <%= listing.furnishing %></span>
+            <% } %>
+            <span class="spec-pill"><i class="fa-solid fa-location-dot text-danger"></i> <%= listing.location %></span>
+          </div>
+
+          <p class="mb-0 text-secondary" style="font-size:1.05rem;line-height:1.75;"><%= listing.description %></p>
+
+          <% if (Array.isArray(listing.amenities) && listing.amenities.length > 0) { %>
+            <div class="pt-3 mt-4 border-top">
+              <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.05em;">Included Amenities</div>
+              <div class="d-flex flex-wrap gap-2">
+                <% listing.amenities.forEach(function(item) { if (item && item.trim()) { %>
+                  <span class="badge bg-light text-dark border rounded-pill px-3 py-2 fw-medium">
+                    <i class="fa-solid fa-circle-check text-success me-1"></i> <%= item %>
+                  </span>
+                <% } }); %>
+              </div>
+            </div>
+          <% } %>
         </div>
       </div>
 
       <!-- Property-Specific AI Assistant Widget -->
-      <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: linear-gradient(135deg, #f0f4ff 0%, #ffffff 100%); border-left: 5px solid #6366f1 !important;">
+      <div class="ai-accent-card mb-4">
         <div class="card-body p-4">
           <div class="d-flex align-items-center justify-content-between mb-3">
             <div class="d-flex align-items-center">
@@ -224,10 +299,10 @@ body {
               </span>
               <div>
                 <h5 class="fw-bold mb-0 text-dark">Ask AI About This Property</h5>
-                <small class="text-muted">Instant answers grounded strictly in this listing's details</small>
+                <small class="text-muted">Instant answers grounded strictly in this property's details</small>
               </div>
             </div>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">Factual AI</span>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">Factual AI</span>
           </div>
 
           <!-- Quick Suggestions -->
@@ -249,7 +324,7 @@ body {
           </div>
 
           <div class="input-group">
-            <input type="text" id="ai-chat-input" class="form-control border-light shadow-sm" placeholder="Ask a question (e.g. Does it have a balcony?)">
+            <input type="text" id="ai-chat-input" class="form-control border shadow-sm" placeholder="Ask a question (e.g. Does it have a balcony?)">
             <button type="button" id="btn-ai-ask" class="btn btn-primary px-4 fw-semibold">
               <span id="ai-ask-spinner" class="spinner-border spinner-border-sm me-1 d-none" role="status"></span>
               <i class="fa-solid fa-paper-plane me-1"></i> Ask AI
@@ -260,15 +335,15 @@ body {
 
       <!-- Map Section -->
       <div class="mb-4">
-        <h4 class="mb-3">Location</h4>
+        <h4 class="fw-bold mb-3 text-dark"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Neighborhood Location</h4>
         <% if (typeof mapToken === 'string' && mapToken.trim().length > 0) { %>
-          <div class="card card-custom mb-4 p-0" style="box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1.5px solid #e3e8ee;">
-            <div class="card-body p-0">
-              <div id="map" style="height:320px; width:100%; max-width:100%; border-radius: 1rem; border: 1.5px solid #e9ecef; background: #fff;"></div>
+          <div class="surface-card mb-4 overflow-hidden">
+            <div class="card-body p-2">
+              <div id="map"></div>
             </div>
           </div>
         <% } else { %>
-          <div class="card card-custom mb-4 p-0" style="box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1.5px solid #e3e8ee;">
+          <div class="surface-card mb-4 p-0">
             <div class="card-body d-flex align-items-center justify-content-center" style="height:320px;">
               <div class="text-center w-100">
                 <div class="mb-2" style="font-size:2.2rem;color:#ffc107;"><i class="fas fa-map-marked-alt"></i></div>
@@ -282,23 +357,23 @@ body {
       </div>
       <!-- Reviews Section -->
       <div class="mb-4">
-        <h4 class="mb-3"><i class="fas fa-star text-warning me-2"></i>Reviews <small class="text-muted">(<%= listing.reviews.length %>)</small></h4>
+        <h4 class="fw-bold mb-3 text-dark"><i class="fas fa-star text-warning me-2"></i>Guest Reviews <small class="text-muted fw-normal fs-6">(<%= listing.reviews.length %>)</small></h4>
         <% if(currUser){ %>
-        <div class="card card-custom mb-4" style="background: #f8fafc; border: 1.5px solid #e3e8ee; box-shadow: 0 2px 12px rgba(0,0,0,0.06); width:100%;">
-          <div class="card-body">
+        <div class="surface-card mb-4 p-1">
+          <div class="card-body p-4">
             <div class="d-flex align-items-center mb-3">
-              <span class="review-avatar me-3" style="background:#e0e7ef; color:#4a5568; font-weight:700; font-size:1.2rem; display:flex; align-items:center; justify-content:center;">
+              <span class="review-avatar me-3">
                 <%= currUser.username ? currUser.username.charAt(0).toUpperCase() : '?' %>
               </span>
               <div>
-                <div class="fw-semibold">@<%= currUser.username %></div>
-                <div class="text-muted small">Share your experience</div>
+                <div class="fw-semibold text-dark">@<%= currUser.username %></div>
+                <div class="text-muted small">Share your verified stay experience</div>
               </div>
             </div>
-            <h5 class="mb-3">Write a Review</h5>
+            <h5 class="fw-bold mb-3">Write a Review</h5>
             <form action="/listings/<%= listing.id %>/reviews" method="POST" class="needs-validation" novalidate>
               <div class="mb-3">
-                <label class="form-label mb-2">Your Rating</label>
+                <label class="form-label mb-2 fw-semibold">Your Rating</label>
                 <div class="d-flex align-items-center gap-2 mb-1" id="star-bar">
                   <% for(let i=1;i<=5;i++){ %>
                     <input type="radio" class="btn-check" name="review[rating]" id="star-<%=i%>" value="<%=i%>" <%= i===1 ? 'checked' : '' %>>
@@ -306,20 +381,20 @@ body {
                       <i class="fa<%= i <= 1 ? 's' : 'r' %> fa-star"></i>
                     </label>
                   <% } %>
-                  <span id="star-label" class="ms-2 text-muted small">1/5</span>
+                  <span id="star-label" class="ms-2 text-muted small fw-semibold">1/5</span>
                 </div>
               </div>
               <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                   <label for="comment" class="form-label mb-0 fw-semibold">Your Review</label>
-                  <button type="button" id="btn-ai-enhance-review" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small">
+                  <button type="button" id="btn-ai-enhance-review" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-3 small">
                     <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> AI Enhance Review
                   </button>
                 </div>
-                <textarea name="review[comment]" id="comment" class="form-control" rows="4" style="border-radius:0.75rem; background:#f4f6fa;" placeholder="Share your experience (or type short notes and click 'AI Enhance Review')..." required></textarea>
+                <textarea name="review[comment]" id="comment" class="form-control bg-light" rows="4" style="border-radius:0.85rem;" placeholder="Share your experience (or type short notes and click 'AI Enhance Review')..." required></textarea>
                 <div class="invalid-feedback">Please share your experience.</div>
               </div>
-              <button type="submit" class="btn btn-primary w-100 py-2" style="font-weight:600;">
+              <button type="submit" class="btn btn-dark-pill w-100 py-2">
                 <i class="fas fa-paper-plane me-2"></i>Submit Review
               </button>
             </form>
@@ -342,12 +417,12 @@ body {
         <% } %>
         <% if(listing.reviews.length > 0) { %>
           <!-- AI Review Insights & Sentiment Summary -->
-          <div class="card border-0 shadow-sm rounded-4 mb-4 p-3 bg-white border-start border-primary border-4">
+          <div class="ai-accent-card mb-4 p-3">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <h6 class="fw-bold mb-0 text-dark">
                 <i class="fa-solid fa-sparkles text-warning me-2"></i> AI Review Insights & Sentiment
               </h6>
-              <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold"><i class="fa-solid fa-shield-check me-1"></i>Verified Reviews (<%= listing.reviews.length %>)</span>
+              <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold rounded-pill px-3"><i class="fa-solid fa-shield-check me-1"></i>Verified Reviews (<%= listing.reviews.length %>)</span>
             </div>
             <div id="ai-review-summary-box">
               <p class="text-secondary small mb-0">
@@ -356,24 +431,24 @@ body {
             </div>
           </div>
 
-          <div class="row g-4">
+          <div class="row g-3">
             <% for(review of listing.reviews){ %>
               <div class="col-md-6">
-                <div class="card review-card position-relative" style="background: #f7fafd; border: 1.5px solid #e3e8ee; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
+                <div class="card review-card position-relative">
                   <% if(currUser && currUser._id && review.author && review.author._id && typeof currUser._id.equals === 'function' && currUser._id.equals(review.author._id)){ %>
                   <form method="POST" action="/listings/<%=listing._id%>/reviews/<%= review._id%>?_method=DELETE" class="position-absolute end-0 top-0 m-2">
-                    <button class="btn btn-light btn-sm border-0" title="Delete Review" style="color:#dc3545;">
+                    <button class="btn btn-light btn-sm border-0 rounded-circle" title="Delete Review" style="color:#dc3545;">
                       <i class="fas fa-trash"></i>
                     </button>
                   </form>
                   <% } %>
-                  <div class="card-body d-flex flex-column">
+                  <div class="card-body d-flex flex-column p-3">
                     <div class="d-flex align-items-center mb-2">
-                      <span class="review-avatar me-3" style="background:#e0e7ef; color:#4a5568; font-weight:700; font-size:1.2rem; display:flex; align-items:center; justify-content:center;">
+                      <span class="review-avatar me-3">
                         <%= review.author && review.author.username ? review.author.username.charAt(0).toUpperCase() : '?' %>
                       </span>
                       <div>
-                        <div class="fw-semibold">@<%= review.author && review.author.username ? review.author.username : 'Guest' %></div>
+                        <div class="fw-semibold text-dark">@<%= review.author && review.author.username ? review.author.username : 'Guest' %></div>
                         <div class="text-muted small">
                           <i class="far fa-clock me-1"></i>
                           <%= review.createdAt ? new Date(review.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : '' %>
@@ -381,7 +456,7 @@ body {
                       </div>
                     </div>
                     <div class="mb-2">
-                      <span class="text-warning" style="font-size:1.15rem;">
+                      <span class="text-warning" style="font-size:1rem;">
                         <% for(let i=0;i<review.rating;i++){ %>
                           <i class="fas fa-star"></i>
                         <% } %>
@@ -389,9 +464,9 @@ body {
                           <i class="far fa-star"></i>
                         <% } %>
                       </span>
-                      <span class="ms-2 text-dark fw-semibold">Rated: <%= review.rating %> / 5</span>
+                      <span class="ms-2 text-dark fw-semibold small"><%= review.rating %> / 5</span>
                     </div>
-                    <div class="mb-2 text-dark fw-normal" style="font-size:1.05rem; line-height:1.6;">
+                    <div class="text-secondary fw-normal" style="font-size:0.96rem; line-height:1.6;">
                       "<%= review.comment %>"
                     </div>
                   </div>
@@ -404,52 +479,56 @@ body {
     </div>
     <!-- Reservation Sidebar -->
     <div class="col-lg-5">
-      <div class="card card-custom sticky-sidebar" style="background:#f9fafc;">
+      <div class="surface-card sticky-sidebar">
         <div class="card-body p-4">
-          <h4 class="mb-4">Book Your Stay</h4>
+          <div class="d-flex align-items-baseline justify-content-between mb-3 pb-3 border-bottom">
+            <h4 class="fw-bold mb-0 text-dark">Book Your Stay</h4>
+            <span class="fw-bold text-primary fs-5">&#8377;<%= (listing.price || 0).toLocaleString("en-IN") %><span class="text-muted fw-normal small"> / night</span></span>
+          </div>
           <% if(currUser) { %>
           <form id="reservation-form">
             <input type="hidden" id="listingId" name="listingId" value="<%= listing._id %>">
-            <div class="mb-3">
-              <label for="checkIn" class="form-label">Check-in Date</label>
-              <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-calendar"></i></span>
-                <input type="date" class="form-control" id="checkIn" name="checkIn" required min="<%= new Date().toISOString().split('T')[0] %>">
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="checkIn" class="form-label small fw-semibold text-secondary">Check-in</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-light"><i class="fas fa-calendar"></i></span>
+                  <input type="date" class="form-control bg-light" id="checkIn" name="checkIn" required min="<%= new Date().toISOString().split('T')[0] %>">
+                </div>
+              </div>
+              <div class="col-6">
+                <label for="checkOut" class="form-label small fw-semibold text-secondary">Check-out</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-light"><i class="fas fa-calendar"></i></span>
+                  <input type="date" class="form-control bg-light" id="checkOut" name="checkOut" required>
+                </div>
               </div>
             </div>
             <div class="mb-3">
-              <label for="checkOut" class="form-label">Check-out Date</label>
-              <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-calendar"></i></span>
-                <input type="date" class="form-control" id="checkOut" name="checkOut" required>
+              <label for="numberOfGuests" class="form-label small fw-semibold text-secondary">Number of Guests</label>
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light"><i class="fas fa-users"></i></span>
+                <input type="number" class="form-control bg-light" id="numberOfGuests" name="numberOfGuests" min="1" value="1" required>
               </div>
             </div>
-            <div class="mb-3">
-              <label for="numberOfGuests" class="form-label">Number of Guests</label>
-              <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-users"></i></span>
-                <input type="number" class="form-control" id="numberOfGuests" name="numberOfGuests" min="1" value="1" required>
-              </div>
+            <div class="p-3 rounded-4 bg-light border mb-3">
+              <h6 id="price-per-night" class="mb-2 text-secondary small" data-price="<%= listing.price %>">
+                <i class="fas fa-tag me-2"></i>Price per night: ₹<%= listing.price %>
+              </h6>
+              <h6 id="subtotal" class="mb-2 text-secondary small">Subtotal: ₹0</h6>
+              <h6 id="taxes" class="mb-2 text-secondary small">Taxes (18%): ₹0</h6>
+              <hr class="my-2">
+              <h5 id="totalPrice" class="fw-bold mb-0 text-dark">Total: ₹0</h5>
             </div>
-            <div class="card bg-light mb-3">
-              <div class="card-body">
-                <h6 id="price-per-night" class="mb-2" data-price="<%= listing.price %>">
-                  <i class="fas fa-tag me-2"></i>Price per night: ₹<%= listing.price %>
-                </h6>
-                <h6 id="subtotal" class="mb-2">Subtotal: ₹0</h6>
-                <h6 id="taxes" class="mb-2">Taxes (18%): ₹0</h6>
-                <hr>
-                <h5 id="totalPrice" class="fw-bold mb-0">Total: ₹0</h5>
-              </div>
-            </div>
-            <button type="submit" class="btn btn-success w-100 py-2" id="rzp-button">
+            <button type="submit" class="btn btn-brand-primary w-100 py-2 rounded-pill fs-6" id="rzp-button">
               <i class="fas fa-lock me-2"></i>Reserve Now
             </button>
           </form>
           <% } else { %>
-          <div class="alert alert-info text-center">
-            <i class="fas fa-info-circle me-2"></i>
-            Please <a href="/login" class="alert-link" onclick="sessionStorage.setItem('redirectUrl', window.location.pathname)">login</a> to make a reservation.
+          <div class="p-4 rounded-4 bg-light border text-center">
+            <i class="fas fa-lock text-primary mb-2 fs-4"></i>
+            <p class="mb-3 text-secondary small">Sign in to check availability, calculate total taxes, and complete instant booking.</p>
+            <a href="/login" class="btn btn-brand-primary rounded-pill px-4 py-2 fw-semibold w-100" onclick="sessionStorage.setItem('redirectUrl', window.location.pathname)">Sign in to Book</a>
           </div>
           <% } %>
         </div>
@@ -457,6 +536,32 @@ body {
     </div>
   </div>
 </div>
+
+<!-- Lightbox Preview Modal -->
+<div class="modal fade" id="galleryLightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark border-0 rounded-4 overflow-hidden">
+      <div class="modal-header border-0 position-absolute top-0 end-0" style="z-index: 5;">
+        <button type="button" class="btn-close btn-close-white bg-dark bg-opacity-75 rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0 text-center">
+        <img id="lightbox-img" src="" alt="Property Preview" class="img-fluid w-100" style="max-height: 82vh; object-fit: contain;">
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function openGalleryLightbox(imgEl) {
+  if (!imgEl || typeof bootstrap === 'undefined') return;
+  const target = document.getElementById('lightbox-img');
+  if (target) {
+    target.src = imgEl.src;
+    target.alt = imgEl.alt || 'Property Preview';
+    const modal = new bootstrap.Modal(document.getElementById('galleryLightboxModal'));
+    modal.show();
+  }
+}
+</script>
 
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.5.1/mapbox-gl.js"></script>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.5.1/mapbox-gl.css" rel="stylesheet">
