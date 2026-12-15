@@ -45,8 +45,13 @@ const userSchema = new Schema({
 
 // Virtual for full name
 userSchema.virtual('fullName').get(function() {
-    if (this.name) {
-        return `${this.name.givenName || ''} ${this.name.familyName || ''}`.trim();
+    const rawName = typeof this.get === 'function' ? this.get('name') : this.name;
+    if (typeof rawName === 'string' && rawName.trim()) {
+        return rawName.trim();
+    }
+    if (rawName && typeof rawName === 'object') {
+        const composed = `${rawName.givenName || ''} ${rawName.familyName || ''}`.trim();
+        if (composed) return composed;
     }
     return this.username || 'User';
 });

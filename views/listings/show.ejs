@@ -176,9 +176,14 @@ body {
               <% if (listing.owner) { 
                 let displayName = listing.owner.displayName;
                 if (!displayName && listing.owner.name) {
-                  let givenName = listing.owner.name.givenName || '';
-                  let familyName = listing.owner.name.familyName || '';
-                  displayName = `${givenName} ${familyName}`.trim() || listing.owner.username;
+                  const rawOwnerName = typeof listing.owner.get === 'function' ? listing.owner.get('name') : listing.owner.name;
+                  if (typeof rawOwnerName === 'string') {
+                    displayName = rawOwnerName;
+                  } else {
+                    let givenName = rawOwnerName.givenName || '';
+                    let familyName = rawOwnerName.familyName || '';
+                    displayName = `${givenName} ${familyName}`.trim() || listing.owner.username;
+                  }
                 }
                 displayName = displayName || listing.owner.username || 'Host';
               %>

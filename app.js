@@ -76,6 +76,20 @@ async function connectDatabase() {
     return globalThis.__stayeaseDbPromise;
 }
 
+// Ensure MongoDB connection completes before session/auth/DB-backed routes on serverless cold starts
+app.use(async (req, res, next) => {
+    if (process.env.SKIP_MONGO_STORE === "true") return next();
+    if (process.env.NODE_ENV === "production" && !process.env.ATLASDB_URL) return next();
+    if (mongoose.connection.readyState !== 1) {
+        try {
+            await connectDatabase();
+        } catch (err) {
+            console.error("Database connection unavailable:", err.message);
+        }
+    }
+    return next();
+});
+
 const sessionOptions = {
     secret: sessionSecret,
     resave: false,
@@ -146,6 +160,45 @@ async function generateUniqueUsername(baseName) {
     return candidate;
 }
 
+function applyGoogleProfileToUser(user, profile) {
+    if (!user.googleId) {
+        user.googleId = profile.id;
+    }
+    if (!user.isVerified) {
+        user.isVerified = true;
+    }
+
+    const existingRawName = user.get("name");
+    const hasNameObject =
+        existingRawName &&
+        typeof existingRawName === "object" &&
+        !Array.isArray(existingRawName);
+
+    const existingGiven = hasNameObject
+        ? existingRawName.givenName
+        : typeof existingRawName === "string" && existingRawName.trim()
+            ? existingRawName.trim()
+            : null;
+    const existingFamily = hasNameObject ? existingRawName.familyName : null;
+
+    const resolvedGiven =
+        existingGiven ||
+        profile.name?.givenName ||
+        profile.displayName?.split(" ")[0] ||
+        null;
+    const resolvedFamily =
+        existingFamily ||
+        profile.name?.familyName ||
+        profile.displayName?.split(" ").slice(1).join(" ") ||
+        null;
+
+    // Always write via user.set("name", ...) so legacy string values like "Admin" are cleanly replaced
+    user.set("name", {
+        givenName: resolvedGiven,
+        familyName: resolvedFamily,
+    });
+}
+
 const hasGoogleOAuth = Boolean(
     process.env.GOOGLE_CLIENT_ID &&
     process.env.GOOGLE_CLIENT_SECRET
@@ -189,20 +242,7 @@ if (hasGoogleOAuth) {
                         });
                         await user.save();
                     } else {
-                        if (!user.googleId) {
-                            user.googleId = profile.id;
-                        }
-                        if (!user.isVerified) {
-                            user.isVerified = true;
-                        }
-                        if (!user.name?.givenName && profile.name?.givenName) {
-                            user.name = user.name || {};
-                            user.name.givenName = profile.name.givenName;
-                        }
-                        if (!user.name?.familyName && profile.name?.familyName) {
-                            user.name = user.name || {};
-                            user.name.familyName = profile.name.familyName;
-                        }
+                        applyGoogleProfileToUser(user, profile);
                         if (!user.username) {
                             user.username = await generateUniqueUsername(
                                 profile.displayName || email.split("@")[0]
@@ -257,20 +297,6 @@ app.use((req, res, next) => {
     res.locals.razorpayKeyId = process.env.RAZORPAY_KEY_ID || "";
     res.locals.isGoogleAuthEnabled = hasGoogleOAuth;
     next();
-});
-
-// Ensure MongoDB connection completes before DB-backed routes on serverless cold starts
-app.use(async (req, res, next) => {
-    if (process.env.SKIP_MONGO_STORE === "true") return next();
-    if (process.env.NODE_ENV === "production" && !process.env.ATLASDB_URL) return next();
-    if (mongoose.connection.readyState !== 1) {
-        try {
-            await connectDatabase();
-        } catch (err) {
-            console.error("Database connection unavailable:", err.message);
-        }
-    }
-    return next();
 });
 
 // Root & Contact routes
@@ -372,3 +398,4 @@ if (require.main === module) {
 module.exports = app;
 module.exports.generateUniqueUsername = generateUniqueUsername;
 module.exports.connectDatabase = connectDatabase;
+module.exports.applyGoogleProfileToUser = applyGoogleProfileToUser;

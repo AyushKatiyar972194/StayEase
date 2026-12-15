@@ -27,7 +27,30 @@ const {
 const { evaluateListingQuality, mapPropertyTypeToCategory } = require("../services/aiService.js");
 const Review = require("../models/review.js");
 const Reservation = require("../models/reservation.js");
+const User = require("../models/user.js");
 const app = require("../app.js");
+
+test("Google OAuth safely updates legacy user document where name is a plain string", () => {
+    const legacyDoc = User.hydrate({
+        _id: "507f1f77bcf86cd799439099",
+        email: "admin@example.com",
+        username: "admin",
+        name: "Admin"
+    });
+    assert.equal(legacyDoc.fullName, "Admin");
+    assert.doesNotThrow(() => {
+        app.applyGoogleProfileToUser(legacyDoc, {
+            id: "google-123",
+            displayName: "Ayush Katiyar",
+            name: { givenName: "Ayush", familyName: "Katiyar" }
+        });
+    });
+    assert.equal(legacyDoc.googleId, "google-123");
+    assert.equal(legacyDoc.isVerified, true);
+    assert.equal(legacyDoc.name.givenName, "Admin");
+    assert.equal(legacyDoc.name.familyName, "Katiyar");
+    assert.equal(legacyDoc.validateSync(), undefined);
+});
 
 test("vercel entrypoint and config are valid for native Express deploy", () => {
     const vercelCfg = JSON.parse(fs.readFileSync(path.join(__dirname, "../vercel.json"), "utf8"));
