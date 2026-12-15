@@ -14,7 +14,7 @@
       <ul class="navbar-nav me-lg-3 mb-2 mb-lg-0">
         <li class="nav-item">
           <a class="nav-link nav-link-clean" href="/listings">
-            <i class="fa-solid fa-compass text-danger"></i> Explore
+            <i class="fa-solid fa-compass text-gold"></i> Explore
           </a>
         </li>
       </ul>
@@ -26,7 +26,7 @@
             <i class="fa-solid fa-wand-magic-sparkles"></i>
           </span>
           <input class="form-control bg-transparent border-0 shadow-none text-dark py-2" type="search"
-                 placeholder="Try '2 BHK flat in Noida under ₹18,000'..."
+                 placeholder="Where to? e.g. '2 BHK flat in Noida under ₹18,000'..."
                  name="q" value="<%= typeof aiSearchQuery !== 'undefined' ? aiSearchQuery : '' %>" required>
           <button class="btn btn-brand-primary px-3 rounded-pill me-1 my-1 fw-semibold" type="submit" title="Search with AI">
             <i class="fa-solid fa-magnifying-glass me-1"></i> Search
@@ -44,15 +44,16 @@
 
         <% if (typeof currUser !== 'undefined' && currUser) { %>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle bg-light rounded-pill px-3 py-1 border d-inline-flex align-items-center gap-2" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="rounded-circle bg-dark text-white d-inline-flex align-items-center justify-content-center" style="width: 26px; height: 26px; font-size: 0.78rem; font-weight: 700;">
+          <a class="nav-link dropdown-toggle bg-white rounded-pill px-3 py-1 border d-inline-flex align-items-center gap-2 shadow-sm" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-color: var(--sand-border) !important;">
+            <i class="fa-solid fa-bars text-secondary ms-1" style="font-size: 0.78rem;"></i>
+            <span class="rounded-circle text-white d-inline-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.78rem; font-weight: 700; background: var(--navy-900); border: 1px solid var(--gold-500);">
               <%= (currUser.displayName || currUser.username || 'U').charAt(0).toUpperCase() %>
             </span>
-            <span class="fw-semibold text-dark small"><%= currUser.displayName || currUser.username || 'Account' %></span>
+            <span class="fw-semibold text-dark small d-none d-xl-inline"><%= currUser.displayName || currUser.username || 'Account' %></span>
           </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow-lg border rounded-4 mt-2 p-1" aria-labelledby="navbarDropdown">
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border rounded-4 mt-2 p-2" aria-labelledby="navbarDropdown" style="border-color: var(--sand-border) !important;">
             <li><a class="dropdown-item rounded-3 py-2" href="/reservations/my-reservations"><i class="fa-solid fa-calendar-check me-2 text-primary"></i> My Bookings</a></li>
-            <li><a class="dropdown-item rounded-3 py-2" href="/listings/new"><i class="fa-solid fa-house-medical me-2 text-success"></i> Host New Property</a></li>
+            <li><a class="dropdown-item rounded-3 py-2" href="/listings/new"><i class="fa-solid fa-house-medical me-2 text-gold"></i> Host New Property</a></li>
             <li><hr class="dropdown-divider my-1"></li>
             <li>
               <form action="/logout" method="POST" class="d-inline w-100">
@@ -68,7 +69,7 @@
           <a class="nav-link nav-link-clean" href="/login">Log in</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link btn-dark-pill text-center" href="/signup">Sign up</a>
+          <a class="nav-link btn-navy-pill text-center" href="/signup">Sign up</a>
         </li>
         <% } %>
       </ul>

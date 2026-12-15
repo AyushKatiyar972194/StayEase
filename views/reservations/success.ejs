@@ -1,43 +1,40 @@
 <%- layout('/layouts/boilerplate') %>
 
-<div class="container mt-5 mb-5">
+<div class="container py-4 py-md-5">
     <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card border-0 shadow-sm rounded-4">
+        <div class="col-md-9 col-lg-7">
+            <div class="surface-card overflow-hidden">
                 <div class="card-body text-center p-4 p-md-5">
-                    <h2 class="card-title text-success mb-4 fw-bold">
-                        <i class="fas fa-check-circle me-2"></i>Booking Confirmed!
-                    </h2>
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 68px; height: 68px; background: var(--teal-100); color: var(--teal-600); border: 2px solid var(--gold-500);">
+                      <i class="fas fa-check fs-2"></i>
+                    </span>
+                    <h2 class="font-editorial text-dark mb-2 fw-bold">Booking Confirmed!</h2>
+                    <p class="text-secondary small mb-4">Your payment has been verified and your stay is officially reserved.</p>
 
-                    <div class="alert alert-success">
-                        Your payment has been verified and processed successfully.
-                    </div>
-
-                    <div class="booking-details mt-4">
-                        <h4 class="fw-semibold">Booking Details</h4>
-                        <hr>
-                        <div class="row g-3">
-                            <div class="col-md-6 text-start">
-                                <p><strong>Property:</strong> <%= reservation.listing ? reservation.listing.title : 'Property Listing' %></p>
-                                <p><strong>Check-in:</strong> <%= new Date(reservation.checkIn).toLocaleDateString('en-IN') %></p>
-                                <p><strong>Check-out:</strong> <%= new Date(reservation.checkOut).toLocaleDateString('en-IN') %></p>
+                    <div class="p-4 rounded-4 text-start mt-3" style="background: var(--ivory-100); border: 1px solid var(--sand-border);">
+                        <h5 class="font-editorial fw-bold text-dark mb-3">Reservation Itinerary</h5>
+                        <div class="row g-3 small">
+                            <div class="col-md-6">
+                                <p class="mb-2"><span class="text-muted d-block">Property</span><strong class="text-dark"><%= reservation.listing ? reservation.listing.title : 'Curated Property' %></strong></p>
+                                <p class="mb-2"><span class="text-muted d-block">Check-in</span><strong class="text-dark"><%= new Date(reservation.checkIn).toLocaleDateString('en-IN') %></strong></p>
+                                <p class="mb-0"><span class="text-muted d-block">Check-out</span><strong class="text-dark"><%= new Date(reservation.checkOut).toLocaleDateString('en-IN') %></strong></p>
                             </div>
-                            <div class="col-md-6 text-start">
-                                <p><strong>Guests:</strong> <%= reservation.numberOfGuests %></p>
-                                <p><strong>Total Paid (incl. 18% GST):</strong> ₹<%= (reservation.totalPrice || 0).toLocaleString('en-IN') %></p>
-                                <p><strong>Booking ID:</strong> <span class="font-monospace small"><%= reservation._id %></span></p>
+                            <div class="col-md-6">
+                                <p class="mb-2"><span class="text-muted d-block">Guests</span><strong class="text-dark"><%= reservation.numberOfGuests %></strong></p>
+                                <p class="mb-2"><span class="text-muted d-block">Total Paid (incl. 18% GST)</span><strong class="text-dark">₹<%= (reservation.totalPrice || 0).toLocaleString('en-IN') %></strong></p>
+                                <p class="mb-0"><span class="text-muted d-block">Booking ID</span><span class="font-monospace text-dark fw-semibold"><%= reservation._id %></span></p>
                             </div>
                         </div>
                     </div>
 
                     <div class="mt-4">
-                        <p class="text-muted">Please save your Booking ID for future reference or manage your booking anytime in My Reservations.</p>
+                        <p class="text-muted small">Save your Booking ID for reference or manage cancellation anytime from My Bookings.</p>
                         <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
-                            <a href="/listings" class="btn btn-outline-primary rounded-pill px-4">
-                                <i class="fas fa-home me-1"></i> Back to Explore
+                            <a href="/listings" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold">
+                                <i class="fas fa-compass me-1 text-gold"></i> Back to Explore
                             </a>
-                            <a href="/reservations/my-reservations" class="btn btn-primary rounded-pill px-4">
-                                <i class="fas fa-list me-1"></i> View My Bookings
+                            <a href="/reservations/my-reservations" class="btn btn-brand-primary rounded-pill px-4 py-2 fw-semibold">
+                                <i class="fas fa-calendar-check me-1"></i> View My Bookings
                             </a>
                         </div>
                     </div>

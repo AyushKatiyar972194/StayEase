@@ -1,28 +1,24 @@
 
 <%- layout('/layouts/boilerplate') %>
-<div class="container mt-5">
-    <div class="row">
-        <div class="col-md-8 offset-md-2">
-            <div class="card">
-                <div class="card-header bg-danger text-white">
-                    <h3>Booking Failed</h3>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="surface-card p-4 p-md-5 text-center">
+                <div class="mb-3">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger" style="width: 68px; height: 68px;">
+                        <i class="fas fa-times fs-2"></i>
+                    </span>
                 </div>
-                <div class="card-body">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-times-circle text-danger" style="font-size: 4rem;"></i>
-                    </div>
-                    <h4 class="text-center mb-4">We couldn't process your booking</h4>
-                    
-                    <div class="alert alert-danger">
-                        <p class="mb-0">
-                            There was an error processing your payment. Please try again or contact our support team if the problem persists.
-                        </p>
-                    </div>
+                <h2 class="font-editorial fw-bold text-dark mb-2">Booking Not Completed</h2>
+                <p class="text-secondary small mb-4">We couldn't process your payment at this time.</p>
+                
+                <div class="p-3 rounded-4 bg-danger-subtle border border-danger-subtle text-danger small mb-4">
+                    If any amount was debited, Razorpay automatically reconciles and refunds pending authorizations within 5–7 business days.
+                </div>
 
-                    <div class="text-center mt-4">
-                        <a href="/listings" class="btn btn-primary">Try Again</a>
-                        <a href="/contact" class="btn btn-outline-primary ms-2">Contact Support</a>
-                    </div>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a href="/listings" class="btn btn-brand-primary rounded-pill px-4 py-2 fw-semibold">Explore Stays</a>
+                    <a href="/contact" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold">Contact Support</a>
                 </div>
             </div>
         </div>

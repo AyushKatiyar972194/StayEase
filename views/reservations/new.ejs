@@ -1,44 +1,51 @@
 <%- layout('/layouts/boilerplate') %>
 
-<div class="container mt-5 mb-5">
-    <div class="row">
-        <div class="col-md-8 offset-md-2">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-header bg-white border-bottom py-3">
-                    <h3 class="mb-0 fw-bold">Book Your Stay — <%= listing.title %></h3>
+<div class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-9 col-lg-7">
+            <div class="surface-card overflow-hidden">
+                <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="background: linear-gradient(135deg, var(--navy-900), var(--navy-800)); border-color: rgba(200, 164, 100, 0.35) !important;">
+                    <div>
+                      <span class="badge badge-gold rounded-pill px-2 py-1 mb-1" style="font-size: 0.7rem;">Checkout Summary</span>
+                      <h3 class="font-editorial mb-0 fw-bold text-white fs-4">Book Your Stay &mdash; <%= listing.title %></h3>
+                    </div>
+                    <div class="text-end text-white">
+                      <span class="fw-bold fs-5">&#8377;<%= (listing.price || 0).toLocaleString('en-IN') %></span>
+                      <div class="small" style="color: var(--gold-300);">/ night</div>
+                    </div>
                 </div>
                 <div class="card-body p-4">
                     <form id="reservationForm">
                         <input type="hidden" name="listingId" value="<%= listing._id %>">
 
-                        <div class="mb-3">
-                            <label for="checkIn" class="form-label fw-semibold">Check-in Date</label>
-                            <input type="date" class="form-control" id="checkIn" name="checkIn" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="checkOut" class="form-label fw-semibold">Check-out Date</label>
-                            <input type="date" class="form-control" id="checkOut" name="checkOut" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="numberOfGuests" class="form-label fw-semibold">Number of Guests</label>
-                            <input type="number" class="form-control" id="numberOfGuests" name="numberOfGuests" min="1" value="1" <%= listing.maxGuests ? `max="${listing.maxGuests}"` : '' %> required>
-                        </div>
-
-                        <div class="card bg-light border-0 rounded-3 mb-4">
-                            <div class="card-body">
-                                <h5 class="fw-bold mb-3">Price Breakdown</h5>
-                                <p class="mb-1">Price per night: ₹<%= (listing.price || 0).toLocaleString('en-IN') %></p>
-                                <p class="mb-1">Number of nights: <span id="nights">0</span></p>
-                                <p class="mb-1">Subtotal: ₹<span id="subtotal">0.00</span></p>
-                                <p class="mb-1">Taxes (18% GST): ₹<span id="taxes">0.00</span></p>
-                                <hr>
-                                <p class="fw-bold fs-5 mb-0">Total Price: ₹<span id="totalPrice">0.00</span></p>
+                        <div class="booking-matrix mb-4">
+                          <div class="row g-0 booking-matrix-row-top">
+                            <div class="col-6 booking-matrix-cell booking-matrix-col-left">
+                              <label for="checkIn">Check-in Date</label>
+                              <input type="date" id="checkIn" name="checkIn" required>
                             </div>
+                            <div class="col-6 booking-matrix-cell">
+                              <label for="checkOut">Check-out Date</label>
+                              <input type="date" id="checkOut" name="checkOut" required>
+                            </div>
+                          </div>
+                          <div class="booking-matrix-cell">
+                            <label for="numberOfGuests">Number of Guests</label>
+                            <input type="number" id="numberOfGuests" name="numberOfGuests" min="1" value="1" <%= listing.maxGuests ? `max="${listing.maxGuests}"` : '' %> required>
+                          </div>
                         </div>
 
-                        <button type="submit" id="proceedPaymentBtn" class="btn btn-success w-100 py-2 fw-semibold">
+                        <div class="rounded-4 p-3 p-md-4 mb-4" style="background: var(--ivory-100); border: 1px solid var(--sand-border);">
+                            <h5 class="font-editorial fw-bold mb-3 text-dark">Price Breakdown</h5>
+                            <p class="mb-2 d-flex justify-content-between small text-secondary"><span>Price per night</span><strong class="text-dark">₹<%= (listing.price || 0).toLocaleString('en-IN') %></strong></p>
+                            <p class="mb-2 d-flex justify-content-between small text-secondary"><span>Number of nights</span><strong class="text-dark"><span id="nights">0</span></strong></p>
+                            <p class="mb-2 d-flex justify-content-between small text-secondary"><span>Subtotal</span><strong class="text-dark">₹<span id="subtotal">0.00</span></strong></p>
+                            <p class="mb-2 d-flex justify-content-between small text-secondary"><span>Taxes (18% GST)</span><strong class="text-dark">₹<span id="taxes">0.00</span></strong></p>
+                            <hr style="border-color: var(--sand-border);">
+                            <p class="fw-bold fs-5 mb-0 d-flex justify-content-between text-dark"><span>Total Price</span><span>₹<span id="totalPrice">0.00</span></span></p>
+                        </div>
+
+                        <button type="submit" id="proceedPaymentBtn" class="btn btn-brand-primary w-100 py-3 rounded-pill fw-semibold fs-6">
                             <i class="fas fa-lock me-2"></i>Proceed to Payment
                         </button>
                     </form>

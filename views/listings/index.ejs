@@ -20,15 +20,15 @@
       <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 position-relative" style="z-index: 1;">
         <div>
           <span class="explore-eyebrow mb-2">
-            <i class="fa-solid fa-wand-magic-sparkles text-info"></i> Smart Verified Hospitality
+            <i class="fa-solid fa-sparkles text-gold"></i> Curated &amp; Verified Stays
           </span>
-          <h1 class="fw-bold mb-1" style="font-size: clamp(1.45rem, 2.5vw, 2rem); letter-spacing: -0.02em;">
+          <h1 class="font-editorial fw-bold mb-1" style="font-size: clamp(1.65rem, 2.8vw, 2.35rem);">
             <%= typeof isAiSearch !== 'undefined' && isAiSearch ? 'Search Results' : 'Explore Homes & Stays' %>
           </h1>
-          <p class="mb-0 small" style="color: #cbd5e1;">
-            Compare transparent pricing, neighborhood snapshots, and fine-print checks before booking.
+          <p class="mb-0 small" style="color: #d6dde8;">
+            Discover serene residences with transparent pricing, neighborhood snapshots, and fine-print checks.
             <% if (typeof allListings !== 'undefined' && allListings) { %>
-              <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 rounded-pill ms-md-2 mt-1 mt-md-0">
+              <span class="badge rounded-pill ms-md-2 mt-1 mt-md-0 px-3 py-1" style="background: rgba(200, 164, 100, 0.16); color: var(--gold-300); border: 1px solid rgba(200, 164, 100, 0.36);">
                 <%= allListings.length %> <%= allListings.length === 1 ? 'Property' : 'Properties' %>
               </span>
             <% } %>
@@ -163,7 +163,11 @@
     </div>
 
     <% const activeCat = typeof reqQuery !== 'undefined' && reqQuery.category ? String(reqQuery.category) : ''; %>
-    <div id="filters" class="mb-3">
+    <div class="category-strip-shell mb-3">
+      <button type="button" id="strip-prev-btn" class="strip-scroll-btn d-none d-sm-inline-flex" aria-label="Scroll categories left">
+        <i class="fa-solid fa-chevron-left small"></i>
+      </button>
+      <div id="filters" class="flex-grow-1">
         <a href="/listings/filter/1" data-cat-id="1">
             <div class="filter <%= activeCat === '1' ? 'selected-filter' : '' %>" id="filter-trending" data-category="trending">
               <div><i class="fa-solid fa-fire"></i></div>
@@ -314,7 +318,11 @@
         <p>Business</p>
       </div>
     </a>
-</div>
+      </div>
+      <button type="button" id="strip-next-btn" class="strip-scroll-btn d-none d-sm-inline-flex" aria-label="Scroll categories right">
+        <i class="fa-solid fa-chevron-right small"></i>
+      </button>
+    </div>
 <% if (typeof allListings !== 'undefined' && allListings && allListings.length > 0) { %>
 <div class="row row-cols-lg-3 row-cols-md-2 row-cols-1 g-4 mt-1 flex-grow-1 flex-fill">
   <% for(let listing of allListings){ %>
@@ -325,12 +333,12 @@
             <img src="<%= listing.image?.url || listing.image || '/images/placeholder.png' %>" class="card-img-top" alt="<%= listing.title %> image" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.png';">
             <div class="listing-media-badges">
               <% if (listing.bedrooms) { %>
-                <span class="glass-badge"><i class="fa-solid fa-bed me-1"></i><%= listing.bedrooms %> BHK</span>
+                <span class="glass-badge"><i class="fa-solid fa-bed text-gold me-1"></i><%= listing.bedrooms %> BHK</span>
               <% } else { %>
                 <span></span>
               <% } %>
               <% if (listing.furnishing) { %>
-                <span class="glass-badge"><%= listing.furnishing %></span>
+                <span class="glass-badge-gold"><%= listing.furnishing %></span>
               <% } %>
             </div>
           </div>
@@ -338,11 +346,11 @@
             <div>
               <div class="listing-title text-truncate" title="<%= listing.title %>"><%= listing.title %></div>
               <div class="listing-meta text-truncate" title="<%= listing.location || 'Unknown location' %><%= listing.country ? ', ' + listing.country : '' %>">
-                <i class="fa-solid fa-location-dot text-danger"></i>
+                <i class="fa-solid fa-location-dot text-gold"></i>
                 <span class="text-truncate"><%= listing.location || 'Unknown location' %><%= listing.country ? ', ' + listing.country : '' %></span>
               </div>
             </div>
-            <div class="listing-price pt-3 mt-2 border-top d-flex align-items-center justify-content-between gap-2">
+            <div class="listing-price pt-3 mt-2 border-top d-flex align-items-center justify-content-between gap-2" style="border-color: var(--sand-border) !important;">
               <div>
                 <span class="price-info">
                   &#8377;<%= listing.price ? listing.price.toLocaleString("en-IN") : '0' %><span class="text-muted fw-normal small"> / night</span>
@@ -382,7 +390,7 @@
 <% } %>
 
 <!-- Floating Compare Bar (Phase 2 AI Feature) -->
-<div id="floating-compare-bar" class="position-fixed bottom-0 start-50 translate-middle-x mb-4 px-4 py-3 text-white rounded-pill shadow-lg d-none align-items-center gap-3" style="z-index: 1050; min-width: 340px; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14);">
+<div id="floating-compare-bar" class="position-fixed bottom-0 start-50 translate-middle-x mb-4 px-4 py-3 text-white rounded-pill shadow-lg d-none align-items-center gap-3" style="z-index: 1050; min-width: 340px; background: rgba(11, 20, 36, 0.94); backdrop-filter: blur(12px); border: 1px solid rgba(200, 164, 100, 0.45);">
   <div class="d-flex align-items-center">
     <span class="bg-primary text-white rounded-circle p-2 me-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
       <i class="fa-solid fa-code-compare"></i>
@@ -434,6 +442,15 @@ function escapeIndexHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+// Horizontal category strip arrow controls
+const filterStrip = document.getElementById("filters");
+const prevStripBtn = document.getElementById("strip-prev-btn");
+const nextStripBtn = document.getElementById("strip-next-btn");
+if (filterStrip && prevStripBtn && nextStripBtn) {
+  prevStripBtn.addEventListener("click", () => filterStrip.scrollBy({ left: -280, behavior: "smooth" }));
+  nextStripBtn.addEventListener("click", () => filterStrip.scrollBy({ left: 280, behavior: "smooth" }));
 }
 
 // Keep active search/sort filters when clicking top category icons

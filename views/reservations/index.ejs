@@ -5,11 +5,11 @@
     <div class="col-12 col-lg-11">
       <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-2">
         <div>
-          <h2 class="fw-bold text-dark mb-1">My Bookings</h2>
+          <h2 class="font-editorial fw-bold text-dark mb-1">My Bookings</h2>
           <p class="text-muted small mb-0">View confirmed stays, pricing totals, and cancellation windows</p>
         </div>
-        <a href="/listings" class="btn btn-outline-dark rounded-pill px-4 btn-sm fw-semibold align-self-start align-self-md-center">
-          <i class="fa-solid fa-compass me-1"></i> Explore More Stays
+        <a href="/listings" class="btn btn-navy-pill px-4 btn-sm fw-semibold align-self-start align-self-md-center">
+          <i class="fa-solid fa-compass text-gold me-1"></i> Explore More Stays
         </a>
       </div>
       <% if(reservations.length === 0) { %>
@@ -46,7 +46,7 @@
                   <% if (reservation.listing) { %>
                     <h5 class="listing-title mb-1" title="<%= reservation.listing.title %>"><%= reservation.listing.title %></h5>
                     <p class="listing-meta mb-3">
-                      <i class="fa-solid fa-location-dot text-danger"></i>
+                      <i class="fa-solid fa-location-dot text-gold"></i>
                       <span class="text-truncate"><%= reservation.listing.location || 'Location unavailable' %></span>
                     </p>
                   <% } else { %>
@@ -55,7 +55,7 @@
                       <i class="fas fa-info-circle"></i> This property is no longer available.
                     </p>
                   <% } %>
-                  <div class="p-3 bg-light rounded-3 border mb-3">
+                  <div class="p-3 rounded-3 mb-3" style="background: var(--ivory-100); border: 1px solid var(--sand-border);">
                     <div class="row g-2 small">
                       <div class="col-6"><span class="text-muted d-block">Check-in</span><strong><%= new Date(reservation.checkIn).toLocaleDateString() %></strong></div>
                       <div class="col-6"><span class="text-muted d-block">Check-out</span><strong><%= new Date(reservation.checkOut).toLocaleDateString() %></strong></div>
@@ -64,11 +64,11 @@
                     </div>
                   </div>
                   <% if(reservation.status === 'confirmed') { %>
-                    <div class="p-2 px-3 rounded-3 bg-danger-subtle border border-danger-subtle mb-3 small">
-                      <div class="fw-semibold text-danger mb-1"><i class="fa-solid fa-circle-info me-1"></i> Cancellation Policy</div>
-                      <ul class="list-unstyled mb-0 text-dark" style="font-size: 0.78rem; line-height: 1.6;">
-                        <li><i class="fas fa-check-circle text-success me-1"></i> Free within 1 hour of booking</li>
-                        <li><i class="fas fa-times-circle text-danger me-1"></i> No refund after 1 hour or check-in</li>
+                    <div class="p-2 px-3 rounded-3 mb-3 small" style="background: var(--gold-100); border: 1px solid rgba(200, 164, 100, 0.45);">
+                      <div class="fw-semibold text-dark mb-1"><i class="fa-solid fa-circle-info text-gold me-1"></i> Cancellation Policy</div>
+                      <ul class="list-unstyled mb-0 text-secondary" style="font-size: 0.78rem; line-height: 1.6;">
+                        <li><i class="fas fa-check-circle text-primary me-1"></i> Free within 1 hour of booking</li>
+                        <li><i class="fas fa-clock text-gold me-1"></i> No refund after 1 hour or check-in</li>
                       </ul>
                     </div>
                     <div class="mt-auto">

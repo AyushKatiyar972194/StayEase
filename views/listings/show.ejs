@@ -1,91 +1,99 @@
 <% layout("/layouts/boilerplate")%>
 <style>
-.header-img-wrap {
+.header-title-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  color: var(--navy-900);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.hero-single-wrap {
   position: relative;
-  margin-bottom: 2rem;
   border-radius: 1.5rem;
   overflow: hidden;
   box-shadow: var(--shadow-md);
+  border: 1px solid var(--sand-border);
 }
-.header-img {
+.hero-single-img {
   width: 100%;
-  height: 430px;
+  height: 450px;
   object-fit: cover;
   display: block;
+  transition: transform 0.5s ease;
 }
-.header-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.14) 25%, rgba(15, 23, 42, 0.82) 100%);
+.hero-single-wrap:hover .hero-single-img {
+  transform: scale(1.02);
 }
-.header-back-pill {
-  position: absolute;
-  top: 1.2rem;
-  left: 1.2rem;
-  z-index: 3;
-  background: rgba(15, 23, 42, 0.62);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  border-radius: 999px;
-  padding: 0.4rem 0.95rem;
-  font-size: 0.84rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background var(--transition-fast);
-}
-.header-back-pill:hover {
-  background: rgba(15, 23, 42, 0.85);
-  color: #ffffff;
-}
-.header-content {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  padding: 2.25rem 2.25rem 1.75rem 2.25rem;
-  color: #fff;
-  z-index: 2;
-  max-width: 82%;
-}
-.header-title {
-  font-size: clamp(1.65rem, 3vw, 2.5rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  margin-bottom: 0.45rem;
-  text-shadow: 0 2px 16px rgba(0,0,0,0.28);
-}
-.header-location {
-  font-size: 1.05rem;
-  opacity: 0.96;
-  font-weight: 500;
-  color: #e2e8f0;
-}
-.card-custom {
-  background: #ffffff;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border-light);
-  margin-bottom: 1.75rem;
-  transition: box-shadow var(--transition-smooth);
-}
-.card-custom:hover {
+/* Airbnb-style 5-tile asymmetric mosaic */
+.photo-mosaic-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 215px 215px;
+  gap: 0.65rem;
+  border-radius: 1.5rem;
+  overflow: hidden;
   box-shadow: var(--shadow-md);
+  border: 1px solid var(--sand-border);
+  position: relative;
+}
+.mosaic-tile {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--ivory-200);
+}
+.mosaic-tile-main {
+  grid-row: 1 / span 2;
+}
+.mosaic-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+}
+.mosaic-tile:hover img {
+  transform: scale(1.04);
+  filter: brightness(0.95);
+}
+.mosaic-show-all-btn {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 4;
+  background: rgba(253, 251, 247, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--navy-900);
+  border: 1px solid var(--sand-border);
+  border-radius: 999px;
+  padding: 0.45rem 1.05rem;
+  font-size: 0.83rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-fast);
+}
+.mosaic-show-all-btn:hover {
+  background: var(--navy-900);
+  color: var(--ivory-50);
+  border-color: var(--gold-500);
 }
 .price-tag {
-  color: #0f172a;
-  font-size: 1.35rem;
+  color: var(--navy-900);
+  font-size: 1.4rem;
   font-weight: 800;
 }
 #map {
-  height: 340px;
+  height: 350px;
   width: 100%;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--sand-border);
   background: #fff;
 }
 .review-card {
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--sand-border);
   background: #ffffff;
   box-shadow: var(--shadow-xs);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
@@ -96,12 +104,13 @@
   box-shadow: var(--shadow-sm);
 }
 .review-avatar {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
-  background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--navy-900) 0%, var(--teal-700) 100%);
+  border: 1.5px solid var(--gold-500);
+  color: var(--ivory-50);
   font-weight: 700;
   font-size: 1rem;
   display: inline-flex;
@@ -110,14 +119,15 @@
   flex-shrink: 0;
 }
 .gallery-thumb-card {
-  min-height: 165px;
-  background: #f1f5f9;
+  min-height: 170px;
+  background: var(--ivory-200);
   border-radius: var(--radius-md);
   cursor: pointer;
+  border: 1px solid var(--sand-border);
 }
 .gallery-img {
   object-fit: cover;
-  height: 165px;
+  height: 170px;
   transition: transform 0.35s ease;
 }
 .gallery-thumb-card:hover .gallery-img {
@@ -129,92 +139,106 @@
 }
 @media (max-width: 991px) {
   .sticky-sidebar { position: static; }
-  .header-img { height: 260px; }
-  .header-content { max-width: 100%; padding: 1.25rem; }
+  .hero-single-img { height: 280px; }
+  .photo-mosaic-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 220px 140px;
+  }
+  .mosaic-tile-main {
+    grid-column: 1 / span 2;
+    grid-row: 1;
+  }
+  .mosaic-tile:nth-child(n+4) {
+    display: none;
+  }
 }
 </style>
 
+<%
+  const allPhotos = listing.allCategorizedImages || [];
+  const categoriesSet = new Set(allPhotos.map(p => p.category || 'Living Room'));
+  const uniqueCategories = Array.from(categoriesSet);
+  const coverUrl = listing.image?.url || listing.image || '/images/placeholder.png';
+  const mosaicExtras = allPhotos.filter(p => p.url && p.url !== coverUrl).slice(0, 4);
+%>
+
 <div class="container py-3 py-md-4">
-  <!-- Header -->
-  <div class="header-img-wrap">
-    <a href="/listings" class="header-back-pill">
-      <i class="fa-solid fa-arrow-left me-1"></i> Back to Stays
-    </a>
-    <img src="<%= listing.image?.url || listing.image || '/images/placeholder.png' %>" class="header-img w-100" alt="<%= listing.title %>" onerror="this.onerror=null;this.src='/images/placeholder.png';">
-    <div class="header-gradient"></div>
-    <div class="header-content">
-      <% if (listing.furnishing || listing.bedrooms) { %>
-        <div class="d-flex flex-wrap gap-2 mb-2">
-          <% if (listing.bedrooms) { %>
-            <span class="glass-badge"><i class="fa-solid fa-bed me-1"></i> <%= listing.bedrooms %> BHK</span>
-          <% } %>
-          <% if (listing.furnishing) { %>
-            <span class="glass-badge"><%= listing.furnishing %></span>
-          <% } %>
-        </div>
-      <% } %>
-      <h1 class="header-title"><%= listing.title %></h1>
-      <div class="header-location">
-        <i class="fa-solid fa-location-dot text-danger me-2"></i>
-        <%= listing.location %>, <%= listing.country %>
+  <!-- Editorial Top Title & Meta Strip -->
+  <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-3">
+    <div>
+      <a href="/listings" class="btn btn-sm rounded-pill px-3 py-1 mb-3 fw-semibold" style="background: var(--ivory-50); border: 1px solid var(--sand-border); color: var(--navy-900);">
+        <i class="fa-solid fa-arrow-left me-1 text-gold"></i> Back to Stays
+      </a>
+      <h1 class="header-title-editorial mb-2"><%= listing.title %></h1>
+      <div class="d-flex flex-wrap align-items-center gap-3 text-secondary small fw-medium">
+        <span><i class="fa-solid fa-location-dot text-gold me-1"></i> <%= listing.location %>, <%= listing.country %></span>
+        <% if (listing.bedrooms) { %>
+          <span>&bull; <i class="fa-solid fa-bed text-primary me-1"></i> <%= listing.bedrooms %> BHK</span>
+        <% } %>
+        <% if (listing.furnishing) { %>
+          <span>&bull; <%= listing.furnishing %></span>
+        <% } %>
+        <% if (listing.reviews && listing.reviews.length > 0) { %>
+          <span>&bull; <i class="fa-solid fa-star text-gold me-1"></i> <%= listing.reviews.length %> Reviews</span>
+        <% } %>
       </div>
     </div>
+
+    <%
+      let currentUserId = currUser && currUser._id ? currUser._id.toString() : null;
+      let ownerId = listing.owner?._id?.toString();
+      if (currentUserId && ownerId && currentUserId === ownerId) {
+    %>
+      <div class="btn-group align-self-start align-self-md-end shadow-xs">
+        <a href="/listings/<%= listing._id %>/edit" class="btn btn-sm btn-outline-primary rounded-start-pill px-3 fw-semibold">
+          <i class="fas fa-edit me-1"></i> Edit Property
+        </a>
+        <button class="btn btn-sm btn-outline-danger rounded-end-pill px-3 fw-semibold" onclick="deleteListing('<%= listing._id %>')">
+          <i class="fas fa-trash me-1"></i> Delete
+        </button>
+      </div>
+    <% } %>
   </div>
 
-  <!-- Categorized Multi-Photo Gallery Section -->
-  <% 
-    const allPhotos = listing.allCategorizedImages || [];
-    const categoriesSet = new Set(allPhotos.map(p => p.category || 'Living Room'));
-    const uniqueCategories = Array.from(categoriesSet);
-  %>
-
-  <% if (allPhotos.length > 0) { %>
-    <div class="surface-card my-4 p-4">
-      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
-        <div>
-          <h4 class="fw-bold mb-0 text-dark">
-            <i class="fa-solid fa-camera-retro text-primary me-2"></i> Property Gallery
-          </h4>
-          <small class="text-muted">Browse photos organized by space &mdash; click any photo to enlarge</small>
+  <!-- Immersive Photography Showcase -->
+  <div class="mb-4">
+    <% if (mosaicExtras.length >= 2) { %>
+      <div class="photo-mosaic-grid">
+        <div class="mosaic-tile mosaic-tile-main" onclick="openGalleryLightbox(this.querySelector('img'))">
+          <img src="<%= coverUrl %>" alt="<%= listing.title %> main view" onerror="this.onerror=null;this.src='/images/placeholder.png';">
+          <span class="glass-badge position-absolute top-0 start-0 m-3">Featured Residence</span>
         </div>
-        
-        <!-- Category Filter Pills -->
-        <div class="d-flex flex-wrap gap-1" id="gallery-category-pills">
-          <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold filter-gallery-btn active" data-cat="all">
-            All Photos (<%= allPhotos.length %>)
-          </button>
-          <% uniqueCategories.forEach(cat => { 
-               const count = allPhotos.filter(p => (p.category || 'Living Room') === cat).length;
-          %>
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-semibold filter-gallery-btn" data-cat="<%= cat %>">
-              <%= cat %> (<%= count %>)
-            </button>
-          <% }); %>
-        </div>
-      </div>
-
-      <!-- Photo Grid -->
-      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3" id="gallery-grid">
-        <% allPhotos.forEach((photo, idx) => { %>
-          <div class="col gallery-item" data-category="<%= photo.category || 'Living Room' %>">
-            <div class="position-relative overflow-hidden shadow-sm h-100 gallery-thumb-card" onclick="openGalleryLightbox(this.querySelector('img'))">
-              <img src="<%= photo.url %>" class="w-100 h-100 gallery-img" alt="<%= photo.category || 'Living Room' %> photo" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.png';">
-              <span class="glass-badge position-absolute top-0 start-0 m-2">
-                <i class="fa-solid fa-tag me-1"></i><%= photo.category || 'Living Room' %>
-              </span>
-            </div>
+        <% mosaicExtras.forEach((photo) => { %>
+          <div class="mosaic-tile" onclick="openGalleryLightbox(this.querySelector('img'))">
+            <img src="<%= photo.url %>" alt="<%= photo.category || 'Room' %> photo" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.png';">
+            <span class="glass-badge position-absolute top-0 start-0 m-2"><%= photo.category || 'Interior' %></span>
           </div>
         <% }); %>
+        <% if (allPhotos.length > 0) { %>
+          <a href="#property-gallery-section" class="mosaic-show-all-btn">
+            <i class="fa-solid fa-grid-2 me-1"></i><i class="fa-solid fa-images me-1"></i> Show all <%= allPhotos.length %> photos
+          </a>
+        <% } %>
       </div>
-    </div>
-  <% } %>
+    <% } else { %>
+      <div class="hero-single-wrap" style="cursor: pointer;" onclick="openGalleryLightbox(this.querySelector('img'))">
+        <img src="<%= coverUrl %>" class="hero-single-img" alt="<%= listing.title %>" onerror="this.onerror=null;this.src='/images/placeholder.png';">
+        <div class="listing-media-badges p-2">
+          <span class="glass-badge"><i class="fa-solid fa-camera me-1 text-gold"></i> Click to enlarge</span>
+          <% if (listing.furnishing) { %>
+            <span class="glass-badge-gold"><%= listing.furnishing %></span>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
 
   <div class="row g-4 g-lg-5">
     <!-- Main Content -->
     <div class="col-lg-7">
       <div class="surface-card mb-4">
         <div class="card-body p-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom" style="border-color: var(--sand-border) !important;">
             <div class="d-flex align-items-center gap-3">
               <% 
                 let displayName = 'Host';
@@ -237,27 +261,11 @@
               %>
               <span class="review-avatar"><%= displayName.charAt(0).toUpperCase() %></span>
               <div>
-                <div class="small text-muted">Hosted by</div>
-                <strong class="text-dark"><%= displayName %></strong>
+                <div class="small text-muted">Curated &amp; hosted by</div>
+                <strong class="text-dark fs-6"><%= displayName %></strong>
               </div>
             </div>
-            <div class="d-flex align-items-center gap-2 ms-auto">
-              <% 
-              let currentUserId = null;
-              if(currUser && currUser._id) {
-                  currentUserId = currUser._id.toString();
-              }
-              let ownerId = listing.owner?._id?.toString();
-              if(currentUserId && ownerId && currentUserId === ownerId) { %>
-                  <div class="btn-group">
-                      <a href="/listings/<%= listing._id %>/edit" class="btn btn-sm btn-outline-primary rounded-start-pill px-3">
-                          <i class="fas fa-edit me-1"></i> Edit
-                      </a>
-                      <button class="btn btn-sm btn-outline-danger rounded-end-pill px-3" onclick="deleteListing('<%= listing._id %>')">
-                          <i class="fas fa-trash me-1"></i> Delete
-                      </button>
-                  </div>
-              <% } %>
+            <div class="ms-auto text-end">
               <span class="price-tag">&#8377;<%= (listing.price || 0).toLocaleString("en-IN") %> <small class="text-muted fw-normal fs-6">/night</small></span>
             </div>
           </div>
@@ -269,18 +277,18 @@
             <% if (listing.furnishing) { %>
               <span class="spec-pill"><i class="fa-solid fa-couch text-primary"></i> <%= listing.furnishing %></span>
             <% } %>
-            <span class="spec-pill"><i class="fa-solid fa-location-dot text-danger"></i> <%= listing.location %></span>
+            <span class="spec-pill"><i class="fa-solid fa-location-dot text-gold"></i> <%= listing.location %></span>
           </div>
 
-          <p class="mb-0 text-secondary" style="font-size:1.05rem;line-height:1.75;"><%= listing.description %></p>
+          <p class="mb-0 text-secondary" style="font-size:1.05rem;line-height:1.78;"><%= listing.description %></p>
 
           <% if (Array.isArray(listing.amenities) && listing.amenities.length > 0) { %>
-            <div class="pt-3 mt-4 border-top">
-              <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.05em;">Included Amenities</div>
+            <div class="pt-3 mt-4 border-top" style="border-color: var(--sand-border) !important;">
+              <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.06em;">Included Amenities</div>
               <div class="d-flex flex-wrap gap-2">
                 <% listing.amenities.forEach(function(item) { if (item && item.trim()) { %>
-                  <span class="badge bg-light text-dark border rounded-pill px-3 py-2 fw-medium">
-                    <i class="fa-solid fa-circle-check text-success me-1"></i> <%= item %>
+                  <span class="badge badge-gold rounded-pill px-3 py-2 fw-medium">
+                    <i class="fa-solid fa-circle-check text-primary me-1"></i> <%= item %>
                   </span>
                 <% } }); %>
               </div>
@@ -288,6 +296,48 @@
           <% } %>
         </div>
       </div>
+
+      <% if (allPhotos.length > 0) { %>
+      <!-- Categorized Multi-Photo Gallery Section -->
+      <div id="property-gallery-section" class="surface-card mb-4 p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+          <div>
+            <h4 class="font-editorial fw-bold mb-0 text-dark">
+              <i class="fa-solid fa-camera-retro text-primary me-2"></i> Explore Every Space
+            </h4>
+            <small class="text-muted">Filter rooms by category &mdash; click any photo to enlarge</small>
+          </div>
+          
+          <!-- Category Filter Pills -->
+          <div class="d-flex flex-wrap gap-1" id="gallery-category-pills">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold filter-gallery-btn active" data-cat="all">
+              All Photos (<%= allPhotos.length %>)
+            </button>
+            <% uniqueCategories.forEach(cat => { 
+                 const count = allPhotos.filter(p => (p.category || 'Living Room') === cat).length;
+            %>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-semibold filter-gallery-btn" data-cat="<%= cat %>">
+                <%= cat %> (<%= count %>)
+              </button>
+            <% }); %>
+          </div>
+        </div>
+
+        <!-- Photo Grid -->
+        <div class="row row-cols-2 row-cols-md-3 g-3" id="gallery-grid">
+          <% allPhotos.forEach((photo, idx) => { %>
+            <div class="col gallery-item" data-category="<%= photo.category || 'Living Room' %>">
+              <div class="position-relative overflow-hidden shadow-sm h-100 gallery-thumb-card" onclick="openGalleryLightbox(this.querySelector('img'))">
+                <img src="<%= photo.url %>" class="w-100 h-100 gallery-img" alt="<%= photo.category || 'Living Room' %> photo" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.png';">
+                <span class="glass-badge position-absolute top-0 start-0 m-2">
+                  <i class="fa-solid fa-tag text-gold me-1"></i><%= photo.category || 'Living Room' %>
+                </span>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+      <% } %>
 
       <!-- Property-Specific AI Assistant Widget -->
       <div class="ai-accent-card mb-4">
@@ -335,7 +385,7 @@
 
       <!-- Map Section -->
       <div class="mb-4">
-        <h4 class="fw-bold mb-3 text-dark"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Neighborhood Location</h4>
+        <h4 class="font-editorial fw-bold mb-3 text-dark"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Neighborhood Location</h4>
         <% if (typeof mapToken === 'string' && mapToken.trim().length > 0) { %>
           <div class="surface-card mb-4 overflow-hidden">
             <div class="card-body p-2">
@@ -346,9 +396,9 @@
           <div class="surface-card mb-4 p-0">
             <div class="card-body d-flex align-items-center justify-content-center" style="height:320px;">
               <div class="text-center w-100">
-                <div class="mb-2" style="font-size:2.2rem;color:#ffc107;"><i class="fas fa-map-marked-alt"></i></div>
-                <h5 class="text-warning">Map temporarily unavailable</h5>
-                <div class="text-dark">Map configuration error - token not available</div>
+                <div class="mb-2" style="font-size:2.2rem;color: var(--gold-500);"><i class="fas fa-map-marked-alt"></i></div>
+                <h5 class="text-dark">Map temporarily unavailable</h5>
+                <div class="text-secondary">Map configuration error - token not available</div>
                 <small class="text-muted">Contact the site administrator to resolve this issue.</small>
               </div>
             </div>
@@ -357,7 +407,7 @@
       </div>
       <!-- Reviews Section -->
       <div class="mb-4">
-        <h4 class="fw-bold mb-3 text-dark"><i class="fas fa-star text-warning me-2"></i>Guest Reviews <small class="text-muted fw-normal fs-6">(<%= listing.reviews.length %>)</small></h4>
+        <h4 class="font-editorial fw-bold mb-3 text-dark"><i class="fas fa-star text-gold me-2"></i>Guest Reviews <small class="text-muted fw-normal fs-6 font-sans">(<%= listing.reviews.length %>)</small></h4>
         <% if(currUser){ %>
         <div class="surface-card mb-4 p-1">
           <div class="card-body p-4">
@@ -377,7 +427,7 @@
                 <div class="d-flex align-items-center gap-2 mb-1" id="star-bar">
                   <% for(let i=1;i<=5;i++){ %>
                     <input type="radio" class="btn-check" name="review[rating]" id="star-<%=i%>" value="<%=i%>" <%= i===1 ? 'checked' : '' %>>
-                    <label class="btn btn-sm px-2 py-1" for="star-<%=i%>" style="font-size:1.5rem; color:#ffc107; background:transparent; border:none;">
+                    <label class="btn btn-sm px-2 py-1" for="star-<%=i%>" style="font-size:1.5rem; color: var(--gold-500); background:transparent; border:none;">
                       <i class="fa<%= i <= 1 ? 's' : 'r' %> fa-star"></i>
                     </label>
                   <% } %>
@@ -391,10 +441,10 @@
                     <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> AI Enhance Review
                   </button>
                 </div>
-                <textarea name="review[comment]" id="comment" class="form-control bg-light" rows="4" style="border-radius:0.85rem;" placeholder="Share your experience (or type short notes and click 'AI Enhance Review')..." required></textarea>
+                <textarea name="review[comment]" id="comment" class="form-control bg-white border" rows="4" style="border-radius:0.85rem; border-color: var(--sand-border) !important;" placeholder="Share your experience (or type short notes and click 'AI Enhance Review')..." required></textarea>
                 <div class="invalid-feedback">Please share your experience.</div>
               </div>
-              <button type="submit" class="btn btn-dark-pill w-100 py-2">
+              <button type="submit" class="btn btn-navy-pill w-100 py-2">
                 <i class="fas fa-paper-plane me-2"></i>Submit Review
               </button>
             </form>
@@ -420,9 +470,9 @@
           <div class="ai-accent-card mb-4 p-3">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <h6 class="fw-bold mb-0 text-dark">
-                <i class="fa-solid fa-sparkles text-warning me-2"></i> AI Review Insights & Sentiment
+                <i class="fa-solid fa-sparkles text-gold me-2"></i> AI Review Insights &amp; Sentiment
               </h6>
-              <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold rounded-pill px-3"><i class="fa-solid fa-shield-check me-1"></i>Verified Reviews (<%= listing.reviews.length %>)</span>
+              <span class="badge badge-teal rounded-pill px-3 py-1"><i class="fa-solid fa-shield-check me-1"></i>Verified Reviews (<%= listing.reviews.length %>)</span>
             </div>
             <div id="ai-review-summary-box">
               <p class="text-secondary small mb-0">
@@ -456,7 +506,7 @@
                       </div>
                     </div>
                     <div class="mb-2">
-                      <span class="text-warning" style="font-size:1rem;">
+                      <span class="text-gold" style="font-size:1rem;">
                         <% for(let i=0;i<review.rating;i++){ %>
                           <i class="fas fa-star"></i>
                         <% } %>
@@ -479,54 +529,56 @@
     </div>
     <!-- Reservation Sidebar -->
     <div class="col-lg-5">
-      <div class="surface-card sticky-sidebar">
+      <div class="surface-card sticky-sidebar" style="background: #ffffff; border-color: rgba(200, 164, 100, 0.45); box-shadow: var(--shadow-md);">
         <div class="card-body p-4">
-          <div class="d-flex align-items-baseline justify-content-between mb-3 pb-3 border-bottom">
-            <h4 class="fw-bold mb-0 text-dark">Book Your Stay</h4>
-            <span class="fw-bold text-primary fs-5">&#8377;<%= (listing.price || 0).toLocaleString("en-IN") %><span class="text-muted fw-normal small"> / night</span></span>
+          <div class="d-flex align-items-baseline justify-content-between mb-3 pb-3 border-bottom" style="border-color: var(--sand-border) !important;">
+            <div>
+              <h4 class="font-editorial fw-bold mb-1 text-dark">Book Your Stay</h4>
+              <span class="badge badge-gold rounded-pill px-2 py-1" style="font-size: 0.72rem;"><i class="fa-solid fa-bolt me-1"></i> Instant Confirmation</span>
+            </div>
+            <div class="text-end">
+              <span class="fw-bold text-dark fs-4">&#8377;<%= (listing.price || 0).toLocaleString("en-IN") %></span>
+              <div class="text-muted small">per night</div>
+            </div>
           </div>
           <% if(currUser) { %>
           <form id="reservation-form">
             <input type="hidden" id="listingId" name="listingId" value="<%= listing._id %>">
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label for="checkIn" class="form-label small fw-semibold text-secondary">Check-in</label>
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text bg-light"><i class="fas fa-calendar"></i></span>
-                  <input type="date" class="form-control bg-light" id="checkIn" name="checkIn" required min="<%= new Date().toISOString().split('T')[0] %>">
+            <div class="booking-matrix mb-3">
+              <div class="row g-0 booking-matrix-row-top">
+                <div class="col-6 booking-matrix-cell booking-matrix-col-left">
+                  <label for="checkIn">Check-in</label>
+                  <input type="date" id="checkIn" name="checkIn" required min="<%= new Date().toISOString().split('T')[0] %>">
+                </div>
+                <div class="col-6 booking-matrix-cell">
+                  <label for="checkOut">Check-out</label>
+                  <input type="date" id="checkOut" name="checkOut" required>
                 </div>
               </div>
-              <div class="col-6">
-                <label for="checkOut" class="form-label small fw-semibold text-secondary">Check-out</label>
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text bg-light"><i class="fas fa-calendar"></i></span>
-                  <input type="date" class="form-control bg-light" id="checkOut" name="checkOut" required>
-                </div>
+              <div class="booking-matrix-cell">
+                <label for="numberOfGuests">Guests</label>
+                <input type="number" id="numberOfGuests" name="numberOfGuests" min="1" value="1" required>
               </div>
             </div>
-            <div class="mb-3">
-              <label for="numberOfGuests" class="form-label small fw-semibold text-secondary">Number of Guests</label>
-              <div class="input-group input-group-sm">
-                <span class="input-group-text bg-light"><i class="fas fa-users"></i></span>
-                <input type="number" class="form-control bg-light" id="numberOfGuests" name="numberOfGuests" min="1" value="1" required>
-              </div>
-            </div>
-            <div class="p-3 rounded-4 bg-light border mb-3">
+            <div class="p-3 rounded-4 mb-3" style="background: var(--ivory-100); border: 1px solid var(--sand-border);">
               <h6 id="price-per-night" class="mb-2 text-secondary small" data-price="<%= listing.price %>">
-                <i class="fas fa-tag me-2"></i>Price per night: ₹<%= listing.price %>
+                <i class="fas fa-tag text-gold me-2"></i>Price per night: ₹<%= listing.price %>
               </h6>
               <h6 id="subtotal" class="mb-2 text-secondary small">Subtotal: ₹0</h6>
               <h6 id="taxes" class="mb-2 text-secondary small">Taxes (18%): ₹0</h6>
-              <hr class="my-2">
+              <hr class="my-2" style="border-color: var(--sand-border);">
               <h5 id="totalPrice" class="fw-bold mb-0 text-dark">Total: ₹0</h5>
             </div>
-            <button type="submit" class="btn btn-brand-primary w-100 py-2 rounded-pill fs-6" id="rzp-button">
+            <button type="submit" class="btn btn-brand-primary w-100 py-3 rounded-pill fs-6" id="rzp-button">
               <i class="fas fa-lock me-2"></i>Reserve Now
             </button>
+            <div class="text-center mt-2 text-muted" style="font-size: 0.78rem;">
+              <i class="fa-solid fa-shield-check text-primary me-1"></i> Secure Razorpay checkout &bull; 1-hour free cancellation
+            </div>
           </form>
           <% } else { %>
-          <div class="p-4 rounded-4 bg-light border text-center">
-            <i class="fas fa-lock text-primary mb-2 fs-4"></i>
+          <div class="p-4 rounded-4 text-center" style="background: var(--ivory-100); border: 1px solid var(--sand-border);">
+            <i class="fas fa-lock text-gold mb-2 fs-4"></i>
             <p class="mb-3 text-secondary small">Sign in to check availability, calculate total taxes, and complete instant booking.</p>
             <a href="/login" class="btn btn-brand-primary rounded-pill px-4 py-2 fw-semibold w-100" onclick="sessionStorage.setItem('redirectUrl', window.location.pathname)">Sign in to Book</a>
           </div>
