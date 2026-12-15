@@ -88,9 +88,10 @@ const sessionOptions = {
     },
 };
 
-if (process.env.SKIP_MONGO_STORE !== "true") {
+const hasRemoteDb = Boolean(process.env.ATLASDB_URL);
+if (process.env.SKIP_MONGO_STORE !== "true" && (process.env.NODE_ENV !== "production" || hasRemoteDb)) {
     const clientPromise = connectDatabase().catch((err) => {
-        console.error("Database connection error:", err);
+        console.error("Database connection error:", err.message);
         throw err;
     });
     const store = MongoStore.create({
@@ -100,10 +101,17 @@ if (process.env.SKIP_MONGO_STORE !== "true") {
         },
         touchAfter: 24 * 3600,
     });
+    if (store.collectionP && typeof store.collectionP.catch === "function") {
+        store.collectionP.catch((err) => {
+            console.error("MongoStore initialization error:", err.message);
+        });
+    }
     store.on("error", (err) => {
         console.error("Session store error:", err);
     });
     sessionOptions.store = store;
+} else if (process.env.NODE_ENV === "production" && !hasRemoteDb) {
+    console.warn("WARNING: ATLASDB_URL is not configured in production; using ephemeral session store until configured.");
 }
 
 app.use(session(sessionOptions));
