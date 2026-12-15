@@ -250,6 +250,20 @@ app.use((req, res, next) => {
     next();
 });
 
+// Ensure MongoDB connection completes before DB-backed routes on serverless cold starts
+app.use(async (req, res, next) => {
+    if (process.env.SKIP_MONGO_STORE === "true") return next();
+    if (process.env.NODE_ENV === "production" && !process.env.ATLASDB_URL) return next();
+    if (mongoose.connection.readyState !== 1) {
+        try {
+            await connectDatabase();
+        } catch (err) {
+            console.error("Database connection unavailable:", err.message);
+        }
+    }
+    return next();
+});
+
 // Root & Contact routes
 app.get("/", (req, res) => {
     res.redirect("/listings");

@@ -196,6 +196,10 @@ async function compareProperties(req, res) {
 
 async function getRecommendations(req, res) {
     try {
+        if (mongoose.connection.readyState !== 1) {
+            return res.json({ success: true, recommendations: [] });
+        }
+
         const Listing = require("../models/listing.js");
         const { generateRecommendationExplanation } = require("../services/aiService.js");
 

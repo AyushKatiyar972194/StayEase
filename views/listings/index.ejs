@@ -478,6 +478,13 @@
     </div>
   <% } %>
 </div>
+<% } else if (typeof dbUnavailable !== 'undefined' && dbUnavailable) { %>
+  <div class="text-center py-5 my-4 bg-white rounded-4 border p-4 shadow-sm w-100">
+    <i class="fa-solid fa-database text-warning mb-3" style="font-size: 3rem;"></i>
+    <h4 class="fw-bold text-dark">Database Connection Pending</h4>
+    <p class="text-muted small mb-3">Configure an active <code>ATLASDB_URL</code> MongoDB Atlas connection string in your environment variables to load properties.</p>
+    <a href="/health" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold">Check Server Health</a>
+  </div>
 <% } else { %>
   <div class="text-center py-5 my-4 bg-white rounded-4 border p-4 shadow-sm w-100">
     <i class="fa-solid fa-house-circle-xmark text-secondary mb-3" style="font-size: 3rem;"></i>

@@ -149,6 +149,14 @@ function buildListingFilterQuery(queryParams = {}) {
 
 async function index(req, res) {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.render("listings/index.ejs", {
+        allListings: [],
+        reqQuery: req.query || {},
+        dbUnavailable: true
+      });
+    }
+
     const { sort } = req.query;
     const filterQuery = buildListingFilterQuery(req.query);
     let queryExec = Listing.find(filterQuery);
@@ -166,8 +174,11 @@ async function index(req, res) {
     res.render("listings/index.ejs", { allListings, reqQuery: req.query || {} });
   } catch (err) {
     console.error("Error loading listings:", err);
-    req.flash("error", "Error filtering properties");
-    res.redirect("/listings");
+    res.status(503).render("listings/index.ejs", {
+      allListings: [],
+      reqQuery: req.query || {},
+      dbUnavailable: true
+    });
   }
 }
 
