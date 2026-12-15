@@ -1,0 +1,16 @@
+node_modules
+.git
+.env
+.env.*
+.opencode
+.omnirush
+.qodo
+.vscode
+docs
+output
+test
+init
+PROJECT_LEARNING_GUIDE.md
+README.md
+render.yaml
+*.log
