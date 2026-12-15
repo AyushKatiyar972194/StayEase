@@ -1,40 +1,46 @@
-
 <%- layout('/layouts/boilerplate') %>
 
-<div class="container mt-5">
+<div class="container mt-5 mb-5">
     <div class="row">
         <div class="col-md-8 offset-md-2">
-            <div class="card">
-                <div class="card-header">
-                    <h3>Book Your Stay</h3>
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h3 class="mb-0 fw-bold">Book Your Stay — <%= listing.title %></h3>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     <form id="reservationForm">
                         <input type="hidden" name="listingId" value="<%= listing._id %>">
-                        
+
                         <div class="mb-3">
-                            <label for="checkIn" class="form-label">Check-in Date</label>
+                            <label for="checkIn" class="form-label fw-semibold">Check-in Date</label>
                             <input type="date" class="form-control" id="checkIn" name="checkIn" required>
                         </div>
 
                         <div class="mb-3">
-                            <label for="checkOut" class="form-label">Check-out Date</label>
+                            <label for="checkOut" class="form-label fw-semibold">Check-out Date</label>
                             <input type="date" class="form-control" id="checkOut" name="checkOut" required>
                         </div>
 
                         <div class="mb-3">
-                            <label for="numberOfGuests" class="form-label">Number of Guests</label>
-                            <input type="number" class="form-control" id="numberOfGuests" name="numberOfGuests" min="1" max="<%= listing.maxGuests %>" required>
+                            <label for="numberOfGuests" class="form-label fw-semibold">Number of Guests</label>
+                            <input type="number" class="form-control" id="numberOfGuests" name="numberOfGuests" min="1" value="1" <%= listing.maxGuests ? `max="${listing.maxGuests}"` : '' %> required>
                         </div>
 
-                        <div class="mb-3">
-                            <h4>Price Details</h4>
-                            <p>Price per night: ₹<%= listing.price %></p>
-                            <p>Number of nights: <span id="nights">0</span></p>
-                            <p>Total price: ₹<span id="totalPrice">0</span></p>
+                        <div class="card bg-light border-0 rounded-3 mb-4">
+                            <div class="card-body">
+                                <h5 class="fw-bold mb-3">Price Breakdown</h5>
+                                <p class="mb-1">Price per night: ₹<%= (listing.price || 0).toLocaleString('en-IN') %></p>
+                                <p class="mb-1">Number of nights: <span id="nights">0</span></p>
+                                <p class="mb-1">Subtotal: ₹<span id="subtotal">0.00</span></p>
+                                <p class="mb-1">Taxes (18% GST): ₹<span id="taxes">0.00</span></p>
+                                <hr>
+                                <p class="fw-bold fs-5 mb-0">Total Price: ₹<span id="totalPrice">0.00</span></p>
+                            </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary">Proceed to Payment</button>
+                        <button type="submit" id="proceedPaymentBtn" class="btn btn-success w-100 py-2 fw-semibold">
+                            <i class="fas fa-lock me-2"></i>Proceed to Payment
+                        </button>
                     </form>
                 </div>
             </div>
@@ -48,32 +54,46 @@ document.addEventListener('DOMContentLoaded', function() {
     const checkInInput = document.getElementById('checkIn');
     const checkOutInput = document.getElementById('checkOut');
     const nightsSpan = document.getElementById('nights');
+    const subtotalSpan = document.getElementById('subtotal');
+    const taxesSpan = document.getElementById('taxes');
     const totalPriceSpan = document.getElementById('totalPrice');
-    const pricePerNight = <%= listing.price %>;
+    const proceedBtn = document.getElementById('proceedPaymentBtn');
+    const pricePerNight = Number(<%= Number(listing.price || 0) %>);
     let reservationId = null;
 
-    // Set minimum date to today
     const today = new Date().toISOString().split('T')[0];
     checkInInput.min = today;
 
     function calculateTotal() {
         const checkIn = new Date(checkInInput.value);
         const checkOut = new Date(checkOutInput.value);
-        
-        if (checkIn && checkOut && checkOut > checkIn) {
+
+        if (checkInInput.value && checkOutInput.value && !isNaN(checkIn.getTime()) && !isNaN(checkOut.getTime()) && checkOut > checkIn) {
             const nights = Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
-            const total = nights * pricePerNight;
-            
+            const subtotal = nights * pricePerNight;
+            const taxes = subtotal * 0.18;
+            const total = Math.round((subtotal + taxes) * 100) / 100;
+
             nightsSpan.textContent = nights;
-            totalPriceSpan.textContent = total;
+            subtotalSpan.textContent = subtotal.toFixed(2);
+            taxesSpan.textContent = taxes.toFixed(2);
+            totalPriceSpan.textContent = total.toFixed(2);
+            totalPriceSpan.dataset.total = total;
         } else {
             nightsSpan.textContent = '0';
-            totalPriceSpan.textContent = '0';
+            subtotalSpan.textContent = '0.00';
+            taxesSpan.textContent = '0.00';
+            totalPriceSpan.textContent = '0.00';
+            totalPriceSpan.dataset.total = '0';
         }
     }
 
     checkInInput.addEventListener('change', function() {
-        checkOutInput.min = this.value;
+        if (this.value) {
+            const nextDay = new Date(this.value);
+            nextDay.setDate(nextDay.getDate() + 1);
+            checkOutInput.min = nextDay.toISOString().split('T')[0];
+        }
         calculateTotal();
     });
 
@@ -82,53 +102,87 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('reservationForm').addEventListener('submit', async function(e) {
         e.preventDefault();
 
+        const checkIn = new Date(checkInInput.value);
+        const checkOut = new Date(checkOutInput.value);
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+
+        if (!checkInInput.value || !checkOutInput.value || isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) {
+            alert('Please select valid check-in and check-out dates.');
+            return;
+        }
+        if (checkIn < todayDate) {
+            alert('Check-in date cannot be in the past.');
+            return;
+        }
+        if (checkOut <= checkIn) {
+            alert('Check-out date must be after check-in date.');
+            return;
+        }
+
+        const razorpayKey = <%- JSON.stringify(typeof razorpayKeyId !== "undefined" && razorpayKeyId ? razorpayKeyId : "") %>;
+        if (!razorpayKey || typeof Razorpay === 'undefined') {
+            alert('Payment gateway is temporarily unavailable. Please try again later.');
+            return;
+        }
+
+        proceedBtn.disabled = true;
+        proceedBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Creating Order...';
+
         const formData = {
             listingId: document.querySelector('input[name="listingId"]').value,
             checkIn: checkInInput.value,
             checkOut: checkOutInput.value,
-            numberOfGuests: document.getElementById('numberOfGuests').value
+            numberOfGuests: parseInt(document.getElementById('numberOfGuests').value, 10) || 1
         };
 
         try {
             const response = await fetch('/reservations', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
                 },
                 body: JSON.stringify(formData)
             });
 
             const data = await response.json();
 
-            if (data.success) {
+            if (response.ok && data.success) {
                 reservationId = data.reservationId;
                 const options = {
-                    key: '<%= typeof razorpayKeyId !== "undefined" && razorpayKeyId ? razorpayKeyId : "" %>',
+                    key: razorpayKey,
                     amount: data.amount,
                     currency: "INR",
                     name: "StayEase",
                     description: "Booking Payment",
                     order_id: data.orderId,
-                    handler: function (response) {
-                        verifyPayment(response);
+                    handler: function (rzpResponse) {
+                        verifyPayment(rzpResponse);
                     },
                     prefill: {
-                        name: "<%= user.name %>",
-                        email: "<%= user.email %>"
+                        name: <%- JSON.stringify(currUser ? (currUser.displayName || currUser.username || "") : "") %>,
+                        email: <%- JSON.stringify(currUser ? (currUser.email || "") : "") %>
                     },
                     theme: {
-                        color: "#3399cc"
+                        color: "#198754"
                     }
                 };
 
                 const rzp1 = new Razorpay(options);
+                rzp1.on('payment.failed', function () {
+                    window.location.href = `/reservations/failed?reservationId=${reservationId}`;
+                });
                 rzp1.open();
             } else {
-                alert(data.error);
+                alert(data.error || 'Failed to create reservation.');
             }
         } catch (error) {
             console.error('Error:', error);
             alert('Something went wrong. Please try again.');
+        } finally {
+            proceedBtn.disabled = false;
+            proceedBtn.innerHTML = '<i class="fas fa-lock me-2"></i>Proceed to Payment';
         }
     });
 
@@ -137,7 +191,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const verifyResponse = await fetch('/reservations/verify-payment', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
                 },
                 body: JSON.stringify({
                     razorpay_order_id: response.razorpay_order_id,
@@ -149,7 +204,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const data = await verifyResponse.json();
 
-            if (data.success) {
+            if (verifyResponse.ok && data.success) {
                 window.location.href = `/reservations/success?reservationId=${reservationId}`;
             } else {
                 window.location.href = `/reservations/failed?reservationId=${reservationId}`;
@@ -161,4 +216,3 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-

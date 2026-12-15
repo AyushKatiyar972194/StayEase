@@ -2,9 +2,10 @@ const express = require("express");
 const router = express.Router();
 const wrapAsync = require("../utils/wrapAsync.js");
 const { isLoggedIn } = require("../middleware.js");
-const { 
-    generateListing, 
-    parseSearch, 
+const { createRateLimiter } = require("../utils/rateLimiter.js");
+const {
+    generateListing,
+    parseSearch,
     propertyChat,
     checkListing,
     compareProperties,
@@ -14,6 +15,14 @@ const {
     scanFinePrintController,
     neighborhoodInsightsController
 } = require("../controllers/ai.js");
+
+const aiLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    message: "Too many AI requests. Please wait a moment before trying again."
+});
+
+router.use(aiLimiter);
 
 // POST /api/ai/generate-listing - Generate listing details from natural prompt (Auth required)
 router.post("/generate-listing", isLoggedIn, wrapAsync(generateListing));

@@ -1,10 +1,6 @@
 const express = require("express");
 const router = express.Router({ mergeParams: true });
-const Listing = require("../models/listing.js");
 const wrapAsync = require("../utils/wrapAsync.js");
-const ExpressError = require("../utils/ExpressError.js");
-// const {reviewSchema}= require("../schema.js");
-const Review = require("../models/review.js");
 const {
   validateReview,
   isLoggedIn,
@@ -13,17 +9,20 @@ const {
 
 const { createReview, deleteReview } = require("../controllers/reviews.js");
 
-//Reviews-> Post Review Route
+// Post Review Route (authenticate before validating body)
 router.post(
   "/",
-  validateReview,
   isLoggedIn,
-  wrapAsync(createReview));
+  validateReview,
+  wrapAsync(createReview)
+);
 
-//Delete Review Route
+// Delete Review Route
 router.delete(
-  "/:reviewId",isLoggedIn,
+  "/:reviewId",
+  isLoggedIn,
   isReviewAuthor,
-  wrapAsync(deleteReview));
+  wrapAsync(deleteReview)
+);
 
 module.exports = router;

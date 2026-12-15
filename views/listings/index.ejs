@@ -54,12 +54,31 @@
         <div class="col-6 col-md-2">
           <select name="category" id="filter-category" class="form-select form-select-sm bg-light" onchange="this.form.submit()">
             <option value="">All Home Types...</option>
+            <option value="1" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '1' ? 'selected' : '' %>>Trending</option>
             <option value="2" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '2' ? 'selected' : '' %>>House</option>
             <option value="3" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '3' ? 'selected' : '' %>>Apartment / Flat</option>
-            <option value="6" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '6' ? 'selected' : '' %>>Villa</option>
             <option value="4" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '4' ? 'selected' : '' %>>Cabin</option>
+            <option value="5" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '5' ? 'selected' : '' %>>Castle</option>
+            <option value="6" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '6' ? 'selected' : '' %>>Villa</option>
             <option value="7" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '7' ? 'selected' : '' %>>Beachfront</option>
+            <option value="8" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '8' ? 'selected' : '' %>>Swimming Pools</option>
+            <option value="9" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '9' ? 'selected' : '' %>>Mountains</option>
             <option value="10" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '10' ? 'selected' : '' %>>Hostel / PG</option>
+            <option value="11" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '11' ? 'selected' : '' %>>Farmhouse</option>
+            <option value="12" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '12' ? 'selected' : '' %>>Treehouse</option>
+            <option value="14" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '14' ? 'selected' : '' %>>City Center</option>
+            <option value="15" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '15' ? 'selected' : '' %>>Countryside</option>
+            <option value="16" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '16' ? 'selected' : '' %>>Lakefront</option>
+            <option value="17" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '17' ? 'selected' : '' %>>Pet Friendly</option>
+            <option value="18" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '18' ? 'selected' : '' %>>Family</option>
+            <option value="19" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '19' ? 'selected' : '' %>>Budget</option>
+            <option value="20" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '20' ? 'selected' : '' %>>Luxury</option>
+            <option value="21" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '21' ? 'selected' : '' %>>Unique</option>
+            <option value="22" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '22' ? 'selected' : '' %>>Camping</option>
+            <option value="23" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '23' ? 'selected' : '' %>>Skiing</option>
+            <option value="24" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '24' ? 'selected' : '' %>>Golf</option>
+            <option value="25" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '25' ? 'selected' : '' %>>Spa</option>
+            <option value="26" <%= typeof reqQuery !== 'undefined' && reqQuery.category == '26' ? 'selected' : '' %>>Business</option>
           </select>
         </div>
 
@@ -270,153 +289,154 @@
       </div>
     </div>
 
+    <% const activeCat = typeof reqQuery !== 'undefined' && reqQuery.category ? String(reqQuery.category) : ''; %>
     <div id="filters">
-        <a href="/listings/filter/1">
-            <div class="filter" id="filter-trending" data-category="trending">
+        <a href="/listings/filter/1" data-cat-id="1">
+            <div class="filter <%= activeCat === '1' ? 'selected-filter' : '' %>" id="filter-trending" data-category="trending">
               <div><i class="fa-solid fa-fire"></i></div>
               <p>Trending</p>
             </div>
           </a>
-          <a href="/listings/filter/2">
-       <div class="filter" id="filter-house" data-category="house">
-        <div> <i class="fa-solid fa-house"></i></i></div>
+          <a href="/listings/filter/2" data-cat-id="2">
+       <div class="filter <%= activeCat === '2' ? 'selected-filter' : '' %>" id="filter-house" data-category="house">
+        <div> <i class="fa-solid fa-house"></i></div>
        <p>House</p>
        </div>
     </a>
-       <a href="/listings/filter/3">
-       <div class="filter" id="filter-apartment" data-category="apartment">  
+       <a href="/listings/filter/3" data-cat-id="3">
+       <div class="filter <%= activeCat === '3' ? 'selected-filter' : '' %>" id="filter-apartment" data-category="apartment">
         <div> <i class="fa-solid fa-building"></i></div>
        <p>Apartment</p>
     </div>
 </a>
-    <a href="/listings/filter/4">
-        <div class="filter" id="filter-cabin" data-category="cabin">
-            <div> <i class="fa-solid fa-bed"></i></i></div>
+    <a href="/listings/filter/4" data-cat-id="4">
+        <div class="filter <%= activeCat === '4' ? 'selected-filter' : '' %>" id="filter-cabin" data-category="cabin">
+            <div> <i class="fa-solid fa-bed"></i></div>
        <p>Cabin</p>
-        </div>    
+        </div>
     </a>
-        <a href="/listings/filter/5"> 
-       <div class="filter" id="filter-castle" data-category="castle">
+        <a href="/listings/filter/5" data-cat-id="5">
+       <div class="filter <%= activeCat === '5' ? 'selected-filter' : '' %>" id="filter-castle" data-category="castle">
         <div> <i class="fa-solid fa-landmark-dome"></i></div>
        <p>Castle</p>
        </div>
     </a>
-       <a href="/listings/filter/6">
-       <div class="filter" id="filter-villa" data-category="villa">
+       <a href="/listings/filter/6" data-cat-id="6">
+       <div class="filter <%= activeCat === '6' ? 'selected-filter' : '' %>" id="filter-villa" data-category="villa">
         <div> <i class="fa-solid fa-landmark"></i></div>
        <p>Villa</p>
        </div>
     </a>
-       <a href="/listings/filter/7">
-       <div class="filter" id="filter-beach" data-category="beach">
+       <a href="/listings/filter/7" data-cat-id="7">
+       <div class="filter <%= activeCat === '7' ? 'selected-filter' : '' %>" id="filter-beach" data-category="beach">
         <div> <i class="fa-solid fa-umbrella-beach"></i></div>
        <p>Beach</p>
        </div>
     </a>
-       <a href="/listings/filter/8">
-       <div class="filter" id="filter-swimming" category="swimming">
+       <a href="/listings/filter/8" data-cat-id="8">
+       <div class="filter <%= activeCat === '8' ? 'selected-filter' : '' %>" id="filter-swimming" data-category="swimming">
         <div> <i class="fa-solid fa-person-swimming"></i></div>
        <p>Swimming Pools</p>
        </div>
     </a>
-       <a href="/listings/filter/9">
-       <div class="filter" id="filter-mountains" category="mountains">
+       <a href="/listings/filter/9" data-cat-id="9">
+       <div class="filter <%= activeCat === '9' ? 'selected-filter' : '' %>" id="filter-mountains" data-category="mountains">
         <div> <i class="fa-solid fa-mountain-city"></i></div>
        <p>Mountains</p>
        </div>
     </a>
-    <a href="/listings/filter/10">
-      <div class="filter" id="filter-hostel" category="hostel">
+    <a href="/listings/filter/10" data-cat-id="10">
+      <div class="filter <%= activeCat === '10' ? 'selected-filter' : '' %>" id="filter-hostel" data-category="hostel">
        <div> <i class="fa-solid fa-hotel"></i></div>
       <p>Hostel</p>
       </div>
    </a>
-   <a href="/listings/filter/11">
-      <div class="filter" id="filter-farmhouse" category="farmhouse">
+   <a href="/listings/filter/11" data-cat-id="11">
+      <div class="filter <%= activeCat === '11' ? 'selected-filter' : '' %>" id="filter-farmhouse" data-category="farmhouse">
         <div><i class="fa-solid fa-tractor"></i></div>
         <p>Farmhouse</p>
       </div>
     </a>
-    <a href="/listings/filter/12">
-      <div class="filter" id="filter-treehouse" category="treehouse">
+    <a href="/listings/filter/12" data-cat-id="12">
+      <div class="filter <%= activeCat === '12' ? 'selected-filter' : '' %>" id="filter-treehouse" data-category="treehouse">
         <div><i class="fa-solid fa-tree"></i></div>
         <p>Treehouse</p>
       </div>
     </a>
-    <a href="/listings/filter/14">
-      <div class="filter" id="filter-citycenter" category="citycenter">
+    <a href="/listings/filter/14" data-cat-id="14">
+      <div class="filter <%= activeCat === '14' ? 'selected-filter' : '' %>" id="filter-citycenter" data-category="citycenter">
         <div><i class="fa-solid fa-city"></i></div>
         <p>City Center</p>
       </div>
     </a>
-    <a href="/listings/filter/15">
-      <div class="filter" id="filter-countryside" category="countryside">
+    <a href="/listings/filter/15" data-cat-id="15">
+      <div class="filter <%= activeCat === '15' ? 'selected-filter' : '' %>" id="filter-countryside" data-category="countryside">
         <div><i class="fa-solid fa-tractor"></i></div>
         <p>Countryside</p>
       </div>
     </a>
-    <a href="/listings/filter/16">
-      <div class="filter" id="filter-lakefront" category="lakefront">
+    <a href="/listings/filter/16" data-cat-id="16">
+      <div class="filter <%= activeCat === '16' ? 'selected-filter' : '' %>" id="filter-lakefront" data-category="lakefront">
         <div><i class="fa-solid fa-water"></i></div>
         <p>Lakefront</p>
       </div>
     </a>
-    <a href="/listings/filter/17">
-      <div class="filter" id="filter-petfriendly" category="petfriendly">
+    <a href="/listings/filter/17" data-cat-id="17">
+      <div class="filter <%= activeCat === '17' ? 'selected-filter' : '' %>" id="filter-petfriendly" data-category="petfriendly">
         <div><i class="fa-solid fa-dog"></i></div>
         <p>Pet Friendly</p>
       </div>
     </a>
-    <a href="/listings/filter/18">
-      <div class="filter" id="filter-family" category="family">
+    <a href="/listings/filter/18" data-cat-id="18">
+      <div class="filter <%= activeCat === '18' ? 'selected-filter' : '' %>" id="filter-family" data-category="family">
         <div><i class="fa-solid fa-people-roof"></i></div>
         <p>Family</p>
       </div>
     </a>
-    <a href="/listings/filter/19">
-      <div class="filter" id="filter-budget" category="budget">
+    <a href="/listings/filter/19" data-cat-id="19">
+      <div class="filter <%= activeCat === '19' ? 'selected-filter' : '' %>" id="filter-budget" data-category="budget">
         <div><i class="fa-solid fa-wallet"></i></div>
         <p>Budget</p>
       </div>
     </a>
-    <a href="/listings/filter/20">
-      <div class="filter" id="filter-luxury" category="luxury">
+    <a href="/listings/filter/20" data-cat-id="20">
+      <div class="filter <%= activeCat === '20' ? 'selected-filter' : '' %>" id="filter-luxury" data-category="luxury">
         <div><i class="fa-solid fa-gem"></i></div>
         <p>Luxury</p>
       </div>
     </a>
-    <a href="/listings/filter/21">
-      <div class="filter" id="filter-unique" category="unique">
+    <a href="/listings/filter/21" data-cat-id="21">
+      <div class="filter <%= activeCat === '21' ? 'selected-filter' : '' %>" id="filter-unique" data-category="unique">
         <div><i class="fa-solid fa-star"></i></div>
         <p>Unique</p>
       </div>
     </a>
-    <a href="/listings/filter/22">
-      <div class="filter" id="filter-camping" category="camping">
+    <a href="/listings/filter/22" data-cat-id="22">
+      <div class="filter <%= activeCat === '22' ? 'selected-filter' : '' %>" id="filter-camping" data-category="camping">
         <div><i class="fa-solid fa-campground"></i></div>
         <p>Camping</p>
       </div>
     </a>
-    <a href="/listings/filter/23">
-      <div class="filter" id="filter-skiing" category="skiing">
+    <a href="/listings/filter/23" data-cat-id="23">
+      <div class="filter <%= activeCat === '23' ? 'selected-filter' : '' %>" id="filter-skiing" data-category="skiing">
         <div><i class="fa-solid fa-person-skiing"></i></div>
         <p>Skiing</p>
       </div>
     </a>
-    <a href="/listings/filter/24">
-      <div class="filter" id="filter-golf" category="golf">
+    <a href="/listings/filter/24" data-cat-id="24">
+      <div class="filter <%= activeCat === '24' ? 'selected-filter' : '' %>" id="filter-golf" data-category="golf">
         <div><i class="fa-solid fa-golf-ball-tee"></i></div>
         <p>Golf</p>
       </div>
     </a>
-    <a href="/listings/filter/25">
-      <div class="filter" id="filter-spa" category="spa">
+    <a href="/listings/filter/25" data-cat-id="25">
+      <div class="filter <%= activeCat === '25' ? 'selected-filter' : '' %>" id="filter-spa" data-category="spa">
         <div><i class="fa-solid fa-spa"></i></div>
         <p>Spa</p>
       </div>
     </a>
-    <a href="/listings/filter/26">
-      <div class="filter" id="filter-business" category="business">
+    <a href="/listings/filter/26" data-cat-id="26">
+      <div class="filter <%= activeCat === '26' ? 'selected-filter' : '' %>" id="filter-business" data-category="business">
         <div><i class="fa-solid fa-briefcase"></i></div>
         <p>Business</p>
       </div>
@@ -442,7 +462,7 @@
                   &#8377;<%= listing.price ? listing.price.toLocaleString("en-IN") : '0' %> / night
                 </span>
                 <span class="tax-info" style="display: none;">
-                  <i class="rs-sign"><b> &#8377;<%= listing.price ? (listing.price * 1.18).toLocaleString("en-IN") : '0' %></b> +18% after tax</i>
+                  <i class="rs-sign"><b> &#8377;<%= listing.price ? Math.round(listing.price * 1.18).toLocaleString("en-IN") : '0' %></b> +18% after tax</i>
                 </span>
               </div>
               <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill btn-compare-toggle" 
@@ -513,6 +533,29 @@
 </div>
 
 <script>
+function escapeIndexHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Keep active search/sort filters when clicking top category icons
+document.querySelectorAll("#filters a[data-cat-id]").forEach(link => {
+  link.addEventListener("click", function(e) {
+    const form = document.getElementById("practical-filter-form");
+    const catSelect = document.getElementById("filter-category");
+    if (form && catSelect) {
+      e.preventDefault();
+      const targetCat = this.getAttribute("data-cat-id") || "";
+      catSelect.value = (catSelect.value === targetCat) ? "" : targetCat;
+      form.submit();
+    }
+  });
+});
+
 let taxSwitch = document.getElementById("flexSwitchCheckDefault");
 if (taxSwitch) {
   taxSwitch.addEventListener("click", () => {
@@ -589,16 +632,16 @@ document.addEventListener("DOMContentLoaded", function() {
         if (data.success && data.recommendations && data.recommendations.length > 0) {
           recRow.innerHTML = data.recommendations.map(r => `
             <div class="col">
-              <a href="/listings/${r.listing._id}" class="text-decoration-none">
+              <a href="/listings/${encodeURIComponent(r.listing._id)}" class="text-decoration-none">
                 <div class="card recommendation-card h-100 p-3 shadow-sm">
                   <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="badge bg-primary rounded-pill px-3 py-1 fs-6">${r.matchScore}% Match</span>
-                    <span class="text-dark fw-bold">₹${r.listing.price ? r.listing.price.toLocaleString("en-IN") : 0} <small class="text-muted">/night</small></span>
+                    <span class="badge bg-primary rounded-pill px-3 py-1 fs-6">${escapeIndexHtml(r.matchScore)}% Match</span>
+                    <span class="text-dark fw-bold">₹${r.listing.price ? Number(r.listing.price).toLocaleString("en-IN") : 0} <small class="text-muted">/night</small></span>
                   </div>
-                  <h6 class="fw-bold text-dark mb-1 text-truncate">${r.listing.title}</h6>
-                  <small class="text-secondary d-block mb-2"><i class="fa-solid fa-location-dot me-1"></i>${r.listing.location || 'Location'}</small>
+                  <h6 class="fw-bold text-dark mb-1 text-truncate">${escapeIndexHtml(r.listing.title)}</h6>
+                  <small class="text-secondary d-block mb-2"><i class="fa-solid fa-location-dot me-1"></i>${escapeIndexHtml(r.listing.location || 'Location')}</small>
                   <div class="p-2 bg-white rounded-3 border small text-dark">
-                    <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> ${r.explanation}
+                    <i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i> ${escapeIndexHtml(r.explanation)}
                   </div>
                 </div>
               </a>
@@ -664,17 +707,17 @@ document.addEventListener("DOMContentLoaded", function() {
         
         let headHtml = `<tr><th>Attribute</th>`;
         props.forEach(p => {
-          headHtml += `<th class="text-primary">${p.title}</th>`;
+          headHtml += `<th class="text-primary">${escapeIndexHtml(p.title)}</th>`;
         });
         headHtml += `</tr>`;
         tableHead.innerHTML = headHtml;
 
         let bodyHtml = `
-          <tr><td class="fw-bold">Price</td>${props.map(p => `<td>₹${p.price ? p.price.toLocaleString("en-IN") : 'N/A'}/night</td>`).join("")}</tr>
-          <tr><td class="fw-bold">Location</td>${props.map(p => `<td>${p.location || 'N/A'}, ${p.country || ''}</td>`).join("")}</tr>
-          <tr><td class="fw-bold">Bedrooms (BHK)</td>${props.map(p => `<td>${p.bedrooms ? `${p.bedrooms} BHK` : 'Not specified'}</td>`).join("")}</tr>
-          <tr><td class="fw-bold">Furnishing</td>${props.map(p => `<td>${p.furnishing || 'Not specified'}</td>`).join("")}</tr>
-          <tr><td class="fw-bold">Amenities</td>${props.map(p => `<td>${Array.isArray(p.amenities) && p.amenities.length ? p.amenities.join(", ") : 'None listed'}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Price</td>${props.map(p => `<td>₹${p.price ? Number(p.price).toLocaleString("en-IN") : 'N/A'}/night</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Location</td>${props.map(p => `<td>${escapeIndexHtml(p.location || 'N/A')}, ${escapeIndexHtml(p.country || '')}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Bedrooms (BHK)</td>${props.map(p => `<td>${p.bedrooms ? `${escapeIndexHtml(p.bedrooms)} BHK` : 'Not specified'}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Furnishing</td>${props.map(p => `<td>${escapeIndexHtml(p.furnishing || 'Not specified')}</td>`).join("")}</tr>
+          <tr><td class="fw-bold">Amenities</td>${props.map(p => `<td>${Array.isArray(p.amenities) && p.amenities.length ? escapeIndexHtml(p.amenities.join(", ")) : 'None listed'}</td>`).join("")}</tr>
         `;
         tableBody.innerHTML = bodyHtml;
 
@@ -686,4 +729,3 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 </script>
-</body>

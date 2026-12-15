@@ -27,7 +27,7 @@ StayEase enhances the traditional web rental experience with a **hybrid UX**:
 - **AI Service Layer**: Google Gemini REST API (v1beta) via `axios`
 - **Authentication**: Passport.js (`passport-local`, `passport-google-oauth20`, `connect-mongo` sessions)
 - **Maps & Media**: Mapbox SDK, Multer + Cloudinary
-- **Payments**: Razorpay, Stripe
+- **Payments**: Razorpay
 
 ---
 

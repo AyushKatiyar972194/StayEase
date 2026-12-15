@@ -1,332 +1,332 @@
-if(process.env.NODE_ENV !="production"){
+if (process.env.NODE_ENV !== "production") {
     require("dotenv").config();
 }
-const express= require("express");
-const app= express();
+
+const express = require("express");
+const app = express();
 const mongoose = require("mongoose");
-// const Listing= require("./models/listing.js");
 const path = require("path");
 const methodOverride = require("method-override");
-const engine =require("ejs-mate");
-// const wrapAsync=require("./utils/wrapAsync.js");
-const ExpressError=require("./utils/ExpressError.js");
-// // const {listingSchema,reviewSchema}= require("./schema.js");
-// const Review= require("./models/review.js");
+const engine = require("ejs-mate");
+const ExpressError = require("./utils/ExpressError.js");
 const session = require("express-session");
-const MongoStore = require('connect-mongo');
+const MongoStore = require("connect-mongo");
 const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
+const { wantsJson, sanitizeRedirectUrl } = require("./utils/helpers.js");
 
 const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 const reservationRouter = require("./routes/reservation.js");
 const aiRouter = require("./routes/ai.js");
-const { options } = require("joi");
 
-
-app.use(express.urlencoded({extended: true}));
+app.set("trust proxy", 1);
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(methodOverride("_method"));
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "/views"));
 app.engine("ejs", engine);
+app.use(express.static(path.join(__dirname, "/public")));
 
-app.use(express.static(path.join(__dirname,"/public")));
+const LOCAL_DB_URL = "mongodb://127.0.0.1:27017/stayease";
+const dbUrl = process.env.ATLASDB_URL || LOCAL_DB_URL;
+const sessionSecret = process.env.SECRET || "stayease-dev-secret-change-in-prod";
 
-// const MONGO_URL ="mongodb://127.0.0.1:27017/stayease";
-const dbUrl = process.env.ATLASDB_URL;
-main()
-.then(()=>{
-    console.log("connected to DB");
-})
-.catch((err)=>{
-    console.log(err);
-});
-async function main() {
-    await mongoose.connect(dbUrl);
+if (process.env.NODE_ENV === "production" && !process.env.SECRET) {
+    console.error("WARNING: SECRET environment variable is not set in production.");
 }
 
-
-// app.get("/testlisting", async (req,res)=>{
-//     let sampleListing =new Listing({
-//         title: "my New Villa",
-//         description:"By the beach",
-//         price:1200,
-//         location:"Calangute,Goa",
-//         country:"India",
-//     });
-//     await sampleListing.save();
-//     console.log("sample was saved");
-//     res.send("successful testing");
-// });
-
-// app.get("/",(req,res)=>{
-//     res.send("Hi, I am root");
-// });
-
-const store = MongoStore.create({
-    mongoUrl:dbUrl,
-    crypto:{
-        secret:process.env.SECRET,
-    },
-    touchAfter:24 * 3600,
-});
+async function connectDatabase() {
+    try {
+        await mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 5000 });
+        console.log("connected to DB");
+    } catch (err) {
+        if (process.env.NODE_ENV !== "production" && dbUrl !== LOCAL_DB_URL) {
+            console.warn("Primary ATLASDB_URL unreachable, falling back to local MongoDB:", err.message);
+            await mongoose.connect(LOCAL_DB_URL, { serverSelectionTimeoutMS: 5000 });
+            console.log("connected to local fallback DB");
+        } else {
+            throw err;
+        }
+    }
+    return mongoose.connection.getClient();
+}
 
 const sessionOptions = {
-    store,
-    secret: process.env.SECRET,
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
-        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+        maxAge: 1000 * 60 * 60 * 24 * 7,
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax' // good default for cross-site login (e.g., Google)
-    }
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+    },
 };
 
-// app.get("/",(req,res)=>{
-//     res.redirect("/listings");
-// });
-app.set('trust proxy', 1); // Trust Render’s proxy
+if (process.env.SKIP_MONGO_STORE !== "true") {
+    const clientPromise = connectDatabase().catch((err) => {
+        console.error("Database connection error:", err);
+        throw err;
+    });
+    const store = MongoStore.create({
+        clientPromise,
+        crypto: {
+            secret: sessionSecret,
+        },
+        touchAfter: 24 * 3600,
+    });
+    store.on("error", (err) => {
+        console.error("Session store error:", err);
+    });
+    sessionOptions.store = store;
+}
+
 app.use(session(sessionOptions));
 app.use(flash());
 
-// Initialize passport and restore authentication state from session
 app.use(passport.initialize());
 app.use(passport.session());
 
-// Configure passport
 passport.use(new LocalStrategy(User.authenticate()));
 
-// Google OAuth Strategy
-passport.use(new GoogleStrategy({
-    clientID: process.env.GOOGLE_CLIENT_ID,
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: process.env.CALLBACK_URL,
-    proxy: true
-  },
-  async function(accessToken, refreshToken, profile, done) {
-    try {
-      console.log('Google OAuth strategy - Profile:', {
-        id: profile.id,
-        email: profile.emails?.[0]?.value,
-        name: profile.displayName
-      });
-
-      // Find or create user
-      const email = profile.emails[0].value;
-      let user = await User.findOne({ 
-        $or: [
-          { email: email },
-          { googleId: profile.id }
-        ]
-      });
-
-      if (!user) {
-        // Create new user
-        const name = {
-          givenName: profile.name?.givenName || profile.displayName?.split(' ')[0] || null,
-          familyName: profile.name?.familyName || profile.displayName?.split(' ').slice(1).join(' ') || null
-        };
-
-        user = new User({
-          email: email,
-          googleId: profile.id,
-          name: name,
-          username: profile.displayName || email.split('@')[0],
-          isVerified: true // Google OAuth users are pre-verified
-        });
-
-        await user.save();
-        console.log('Created new user for Google OAuth:', { 
-          userId: user._id, 
-          email: user.email,
-          name: user.name,
-          username: user.username,
-          googleId: user.googleId
-        });
-      } else {
-        // Update existing user with Google ID if not set
-        if (!user.googleId) {
-          user.googleId = profile.id;
+async function generateUniqueUsername(baseName) {
+    const cleaned = (baseName || "user").trim().replace(/\s+/g, "_").slice(0, 24) || "user";
+    let candidate = cleaned;
+    let attempt = 0;
+    while (await User.exists({ username: candidate })) {
+        attempt += 1;
+        candidate = `${cleaned}_${Math.floor(1000 + Math.random() * 9000)}`;
+        if (attempt > 10) {
+            candidate = `${cleaned}_${Date.now()}`;
+            break;
         }
-        if (!user.name?.givenName && profile.name?.givenName) {
-          user.name = user.name || {};
-          user.name.givenName = profile.name.givenName;
-        }
-        if (!user.name?.familyName && profile.name?.familyName) {
-          user.name = user.name || {};
-          user.name.familyName = profile.name.familyName;
-        }
-        if (!user.username && profile.displayName) {
-          user.username = profile.displayName;
-        }
-        await user.save();
-        console.log('Updated existing user with Google data:', {
-          userId: user._id,
-          email: user.email,
-          name: user.name,
-          username: user.username,
-          googleId: user.googleId
-        });
-      }
-
-      // Ensure we're passing a proper user object to done()
-      if (!user._id) {
-        console.error('User object missing _id:', user);
-        return done(new Error('Invalid user object created'));
-      }
-
-      return done(null, user);
-    } catch (err) {
-      console.error('Error in Google OAuth strategy:', err);
-      return done(err);
     }
-  }
-));
+    return candidate;
+}
 
-// Serialize user - store only the MongoDB _id in the session
+const hasGoogleOAuth = Boolean(
+    process.env.GOOGLE_CLIENT_ID &&
+    process.env.GOOGLE_CLIENT_SECRET
+);
+
+if (hasGoogleOAuth) {
+    passport.use(
+        new GoogleStrategy(
+            {
+                clientID: process.env.GOOGLE_CLIENT_ID,
+                clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+                callbackURL: process.env.CALLBACK_URL || "/auth/google/callback",
+                proxy: true,
+            },
+            async function (accessToken, refreshToken, profile, done) {
+                try {
+                    const email = profile.emails?.[0]?.value?.toLowerCase()?.trim();
+                    if (!email) {
+                        return done(new Error("Google account did not return an email address."));
+                    }
+
+                    let user = await User.findOne({
+                        $or: [{ email }, { googleId: profile.id }],
+                    });
+
+                    if (!user) {
+                        const name = {
+                            givenName: profile.name?.givenName || profile.displayName?.split(" ")[0] || null,
+                            familyName: profile.name?.familyName || profile.displayName?.split(" ").slice(1).join(" ") || null,
+                        };
+                        const uniqueUsername = await generateUniqueUsername(
+                            profile.displayName || email.split("@")[0]
+                        );
+
+                        user = new User({
+                            email,
+                            googleId: profile.id,
+                            name,
+                            username: uniqueUsername,
+                            isVerified: true,
+                        });
+                        await user.save();
+                    } else {
+                        if (!user.googleId) {
+                            user.googleId = profile.id;
+                        }
+                        if (!user.isVerified) {
+                            user.isVerified = true;
+                        }
+                        if (!user.name?.givenName && profile.name?.givenName) {
+                            user.name = user.name || {};
+                            user.name.givenName = profile.name.givenName;
+                        }
+                        if (!user.name?.familyName && profile.name?.familyName) {
+                            user.name = user.name || {};
+                            user.name.familyName = profile.name.familyName;
+                        }
+                        if (!user.username) {
+                            user.username = await generateUniqueUsername(
+                                profile.displayName || email.split("@")[0]
+                            );
+                        }
+                        await user.save();
+                    }
+
+                    if (!user._id) {
+                        return done(new Error("Invalid user object created"));
+                    }
+                    return done(null, user);
+                } catch (err) {
+                    console.error("Error in Google OAuth strategy:", err);
+                    return done(err);
+                }
+            }
+        )
+    );
+}
+
 passport.serializeUser((user, done) => {
-  try {
-    // Ensure we have a valid user object with _id
-    if (!user || !user._id) {
-      console.error('Invalid user object during serialization:', user);
-      return done(new Error('Invalid user object'));
+    try {
+        if (!user || !user._id) {
+            return done(new Error("Invalid user object"));
+        }
+        return done(null, user._id.toString());
+    } catch (err) {
+        return done(err);
     }
-    
-    // Store only the _id in the session
-    const userId = user._id.toString();
-    console.log('Serializing user:', { userId });
-    done(null, userId);
-  } catch (err) {
-    console.error('Error serializing user:', err);
-    done(err);
-  }
 });
 
-// Deserialize user - retrieve user from database using _id
 passport.deserializeUser(async (id, done) => {
-  try {
-    // Ensure we have a valid MongoDB ObjectId
-    if (!id || typeof id !== 'string') {
-      console.error('Invalid user id during deserialization:', id);
-      return done(null, false);
+    try {
+        if (!id || typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
+            return done(null, false);
+        }
+        const user = await User.findById(id);
+        if (!user) {
+            return done(null, false);
+        }
+        return done(null, user);
+    } catch (err) {
+        return done(err);
     }
-
-    console.log('Deserializing user with id:', id);
-    const user = await User.findById(id);
-    
-    if (!user) {
-      console.log('User not found during deserialization');
-      return done(null, false);
-    }
-    
-    console.log('Deserialized user:', { 
-      userId: user._id, 
-      email: user.email,
-      username: user.username 
-    });
-    
-    done(null, user);
-  } catch (err) {
-    console.error('Error deserializing user:', err);
-    done(err);
-  }
 });
 
-// Make user available to all templates
 app.use((req, res, next) => {
-    // Set flash messages
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
-    
-    // Set current user - ensure it's always available
     res.locals.currUser = req.user || null;
-    res.locals.razorpayKeyId = process.env.RAZORPAY_KEY_ID || '';
-    
-    // Log user state for debugging
-    console.log('User state in middleware:', {
-        isAuthenticated: req.isAuthenticated(),
-        userId: req.user?._id,
-        username: req.user?.username,
-        email: req.user?.email
-    });
-    
+    res.locals.razorpayKeyId = process.env.RAZORPAY_KEY_ID || "";
+    res.locals.isGoogleAuthEnabled = hasGoogleOAuth;
     next();
 });
 
-// app.get("/demouser",async (req,res)=>{
-//     let fakeUser = new User({
-//         email:"student@gmail.com",
-//         username:"delta-student",
-//     });
+// Health & Root routes
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        dbState: mongoose.connection.readyState,
+        uptime: Math.floor(process.uptime()),
+    });
+});
 
-//     let registeredUser = await User.register(fakeUser,"helloworld");
-//     res.send(registeredUser);
-// });
+app.get("/", (req, res) => {
+    res.redirect("/listings");
+});
+
+app.get("/contact", (req, res) => {
+    res.render("contact.ejs");
+});
 
 // Google Auth Routes
-app.get('/auth/google',
-  passport.authenticate('google', { 
-    scope: ['profile', 'email'],
-    prompt: 'select_account'
-  })
-);
+app.get("/auth/google", (req, res, next) => {
+    if (!hasGoogleOAuth) {
+        req.flash("error", "Google Sign-In is not configured on this server.");
+        return res.redirect("/login");
+    }
+    return passport.authenticate("google", {
+        scope: ["profile", "email"],
+        prompt: "select_account",
+    })(req, res, next);
+});
 
-app.get('/auth/google/callback',
-  passport.authenticate('google', { 
-    failureRedirect: '/login',
-    failureFlash: true
-  }),
-  (req, res) => {
-    console.log('Google OAuth callback - User:', req.user);
-    console.log('Google OAuth callback - Is authenticated:', req.isAuthenticated());
-    
-    // Get the redirect URL from session or default to listings
-    const redirectUrl = req.session.redirectUrl || '/listings';
-    delete req.session.redirectUrl; // Clear the stored URL
-    
-    req.flash('success', 'Welcome to StayEase!');
-    res.redirect(redirectUrl);
-  }
+app.get(
+    "/auth/google/callback",
+    (req, res, next) => {
+        if (!hasGoogleOAuth) {
+            req.flash("error", "Google Sign-In is not configured on this server.");
+            return res.redirect("/login");
+        }
+        return passport.authenticate("google", {
+            failureRedirect: "/login",
+            failureFlash: true,
+        })(req, res, next);
+    },
+    (req, res) => {
+        const redirectUrl = sanitizeRedirectUrl(req.session.redirectUrl, "/listings");
+        delete req.session.redirectUrl;
+        req.flash("success", "Welcome to StayEase!");
+        res.redirect(redirectUrl);
+    }
 );
-
-// Mount routes in the correct order
-console.log('Mounting routes...');
 
 app.use("/listings", listingRouter);
-console.log('Listings router mounted');
-
 app.use("/listings/:id/reviews", reviewRouter);
-console.log('Reviews router mounted');
-
 app.use("/reservations", reservationRouter);
-console.log('Reservations router mounted');
-
 app.use("/api/ai", aiRouter);
-console.log('AI router mounted');
-
 app.use("/", userRouter);
-console.log('User router mounted');
 
-// Catch-all route for 404s - must be after all other routes
 app.all("*", (req, res, next) => {
-    console.log('404 route hit:', req.method, req.originalUrl);
     next(new ExpressError(404, "Page Not Found!"));
 });
 
-// Error handling middleware
 app.use((err, req, res, next) => {
-    console.log('Error middleware hit:', err);
-    let { statusCode = 500, message = "something went wrong!" } = err;
-    res.status(statusCode).render("listings/error.ejs", { message });
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    let statusCode = err.statusCode || err.status || 500;
+    let message = err.message || "Something went wrong!";
+
+    if (err.name === "MulterError") {
+        statusCode = 400;
+        if (err.code === "LIMIT_FILE_SIZE") {
+            message = "Uploaded image is too large. Maximum allowed size is 5 MB per file.";
+        }
+    } else if (err.name === "CastError") {
+        statusCode = 404;
+        message = "Requested resource was not found.";
+    } else if (err.name === "ValidationError") {
+        statusCode = 400;
+    }
+
+    if (statusCode >= 500) {
+        console.error("Unhandled Server Error:", err);
+        if (process.env.NODE_ENV === "production") {
+            message = "Something went wrong on our end. Please try again later.";
+        }
+    }
+
+    if (wantsJson(req)) {
+        return res.status(statusCode).json({
+            success: false,
+            error: message,
+            message,
+        });
+    }
+
+    return res.status(statusCode).render("listings/error.ejs", { message, statusCode });
 });
 
-app.listen(8080,()=>{
-    console.log("Server is listening to port 8080");
-});
+if (require.main === module) {
+    const port = process.env.PORT || 8080;
+    app.listen(port, () => {
+        console.log(`Server is listening to port ${port}`);
+    });
+}
+
+module.exports = app;
+module.exports.generateUniqueUsername = generateUniqueUsername;
+module.exports.connectDatabase = connectDatabase;

@@ -78,9 +78,15 @@ listingSchema.virtual('allCategorizedImages').get(function() {
     }];
 });
 
-listingSchema.post("findOneAndDelete",async(listing)=>{
-  if(listing){
-    await Review.deleteMany({ _id:{$in: listing.reviews}});
+listingSchema.post("findOneAndDelete", async (listing) => {
+  if (listing) {
+    await Review.deleteMany({ _id: { $in: listing.reviews } });
+    if (mongoose.models.User) {
+      await mongoose.models.User.updateMany(
+        { viewedProperties: listing._id },
+        { $pull: { viewedProperties: listing._id } }
+      );
+    }
   }
 });
 

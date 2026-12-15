@@ -1,12 +1,4 @@
-<!-- <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>New Listing - StayEase</title>
-</head> -->
 <% layout("/layouts/boilerplate")%>
-<body>
   <div class="container py-5">
     <div class="row justify-content-center">
       <div class="col-12 col-md-10 col-lg-8">
@@ -181,6 +173,10 @@
                 <input id="listing-country" name="listing[country]" placeholder="e.g. India" class="form-control form-control-lg" type="text" required value="India">
                 <div class="invalid-feedback">Country should be valid</div>
               </div>
+              <div class="mb-3">
+                <label for="listing-amenities" class="form-label fw-semibold"><i class="fa-solid fa-list-check text-primary me-1"></i> Amenities (comma-separated)</label>
+                <input id="listing-amenities" name="listing[amenities]" placeholder="e.g. WiFi, Parking, Balcony, AC" class="form-control" type="text">
+              </div>
             </div>
           </div>
           <hr class="my-4">
@@ -195,6 +191,15 @@
   </div>
 
 <script>
+    function escapeNewHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     let currentAiData = null;
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -252,7 +257,7 @@
 
             const amElem = document.getElementById("prev-amenities");
             if (currentAiData.amenities && currentAiData.amenities.length > 0) {
-              amElem.innerHTML = currentAiData.amenities.map(a => `<span class="badge bg-secondary-subtle text-dark border me-1">${a}</span>`).join(" ");
+              amElem.innerHTML = currentAiData.amenities.map(a => `<span class="badge bg-secondary-subtle text-dark border me-1">${escapeNewHtml(a)}</span>`).join(" ");
             } else {
               amElem.innerText = "None listed";
             }
@@ -284,9 +289,12 @@
           if (currentAiData.category) document.getElementById("listing-category").value = currentAiData.category;
           if (currentAiData.bedrooms !== null && currentAiData.bedrooms !== undefined) document.getElementById("listing-bedrooms").value = currentAiData.bedrooms;
           if (currentAiData.furnishing) document.getElementById("listing-furnishing").value = currentAiData.furnishing;
+          if (Array.isArray(currentAiData.amenities) && currentAiData.amenities.length > 0) {
+            document.getElementById("listing-amenities").value = currentAiData.amenities.join(", ");
+          }
 
           // Briefly highlight populated fields
-          ["listing-title", "listing-description", "listing-price", "listing-location", "listing-country", "listing-category", "listing-bedrooms", "listing-furnishing"].forEach(id => {
+          ["listing-title", "listing-description", "listing-price", "listing-location", "listing-country", "listing-category", "listing-bedrooms", "listing-furnishing", "listing-amenities"].forEach(id => {
             const el = document.getElementById(id);
             if (el && el.value) {
               el.classList.add("border-success");
@@ -367,5 +375,3 @@
       });
     }
 </script>
-</body>
-<!-- </html> -->

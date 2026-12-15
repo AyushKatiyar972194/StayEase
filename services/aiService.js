@@ -174,6 +174,16 @@ async function callAiCompletion({ systemPrompt, userPrompt, jsonMode = true }) {
     }
 }
 
+function stripJsonFences(rawText) {
+    let cleaned = (rawText || '').trim();
+    if (cleaned.startsWith('```json')) {
+        cleaned = cleaned.replace(/^```json/, '').replace(/```$/, '').trim();
+    } else if (cleaned.startsWith('```')) {
+        cleaned = cleaned.replace(/^```/, '').replace(/```$/, '').trim();
+    }
+    return cleaned;
+}
+
 /**
  * Generate property listing structure from natural language prompt using AI
  */
@@ -229,14 +239,7 @@ CRITICAL RULES:
             jsonMode: true
         });
 
-        let cleanedJson = rawText.trim();
-        if (cleanedJson.startsWith('```json')) {
-            cleanedJson = cleanedJson.replace(/^```json/, '').replace(/```$/, '').trim();
-        } else if (cleanedJson.startsWith('```')) {
-            cleanedJson = cleanedJson.replace(/^```/, '').replace(/```$/, '').trim();
-        }
-
-        const parsed = JSON.parse(cleanedJson);
+        const parsed = JSON.parse(stripJsonFences(rawText));
         const validatedData = sanitizeAndValidateListingOutput(parsed);
 
         return {
@@ -348,14 +351,7 @@ CRITICAL RULES:
             jsonMode: true
         });
 
-        let cleanedJson = rawText.trim();
-        if (cleanedJson.startsWith('```json')) {
-            cleanedJson = cleanedJson.replace(/^```json/, '').replace(/```$/, '').trim();
-        } else if (cleanedJson.startsWith('```')) {
-            cleanedJson = cleanedJson.replace(/^```/, '').replace(/```$/, '').trim();
-        }
-
-        const parsed = JSON.parse(cleanedJson);
+        const parsed = JSON.parse(stripJsonFences(rawText));
         const validatedData = sanitizeAndValidateSearchOutput(parsed);
 
         return {
@@ -684,7 +680,7 @@ Return ONLY valid JSON: { "alerts": [string] }`;
             userPrompt: `Property Description:\n"${listingData.description}"`,
             jsonMode: true
         });
-        const parsed = JSON.parse(rawText);
+        const parsed = JSON.parse(stripJsonFences(rawText));
         return {
             success: true,
             alerts: Array.isArray(parsed.alerts) && parsed.alerts.length ? parsed.alerts : ["✓ Standard house rules. No hidden restrictions detected."]
@@ -718,7 +714,7 @@ STRICT RULE: Keep it under 35 words. Return JSON: { "insights": string }`;
             userPrompt: `Location:\n"${locationStr}"`,
             jsonMode: true
         });
-        const parsed = JSON.parse(rawText);
+        const parsed = JSON.parse(stripJsonFences(rawText));
         return {
             success: true,
             insights: parsed.insights || `Located in ${locationStr}, offering easy transit access and vibrant local dining.`

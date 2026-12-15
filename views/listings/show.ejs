@@ -1,5 +1,4 @@
 <% layout("/layouts/boilerplate")%>
-<body>
 <style>
 body {
   background: #f6f7fb;
@@ -204,7 +203,7 @@ body {
                     </button>
                 </div>
             <% } %>
-            <span class="price-tag">₹<%= listing.price.toLocaleString("en-IN") %> <small class="text-muted">/night</small></span>
+            <span class="price-tag">₹<%= (listing.price || 0).toLocaleString("en-IN") %> <small class="text-muted">/night</small></span>
           </div>
           <p class="mb-0" style="font-size:1.13rem;line-height:1.7;"><%= listing.description %></p>
         </div>
@@ -356,7 +355,7 @@ body {
             <% for(review of listing.reviews){ %>
               <div class="col-md-6">
                 <div class="card review-card position-relative" style="background: #f7fafd; border: 1.5px solid #e3e8ee; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
-                  <% if(currUser && currUser._id && typeof currUser._id.equals === 'function' && currUser._id.equals(review.author._id)){ %>
+                  <% if(currUser && currUser._id && review.author && review.author._id && typeof currUser._id.equals === 'function' && currUser._id.equals(review.author._id)){ %>
                   <form method="POST" action="/listings/<%=listing._id%>/reviews/<%= review._id%>?_method=DELETE" class="position-absolute end-0 top-0 m-2">
                     <button class="btn btn-light btn-sm border-0" title="Delete Review" style="color:#dc3545;">
                       <i class="fas fa-trash"></i>
@@ -366,10 +365,10 @@ body {
                   <div class="card-body d-flex flex-column">
                     <div class="d-flex align-items-center mb-2">
                       <span class="review-avatar me-3" style="background:#e0e7ef; color:#4a5568; font-weight:700; font-size:1.2rem; display:flex; align-items:center; justify-content:center;">
-                        <%= review.author.username ? review.author.username.charAt(0).toUpperCase() : '?' %>
+                        <%= review.author && review.author.username ? review.author.username.charAt(0).toUpperCase() : '?' %>
                       </span>
                       <div>
-                        <div class="fw-semibold">@<%=review.author.username%></div>
+                        <div class="fw-semibold">@<%= review.author && review.author.username ? review.author.username : 'Guest' %></div>
                         <div class="text-muted small">
                           <i class="far fa-clock me-1"></i>
                           <%= review.createdAt ? new Date(review.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : '' %>
@@ -459,42 +458,71 @@ body {
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <% if (typeof mapToken === 'string' && mapToken.trim().length > 0) { %>
   <script>
-    window.mapToken = "<%- mapToken %>";
+    window.mapToken = <%- JSON.stringify(mapToken) %>;
   </script>
 <% } %>
 <% if (listing && listing.geometry && Array.isArray(listing.geometry.coordinates)) { %>
   <script>
-    window.listing = {
+    window.listing = <%- JSON.stringify({
       geometry: {
-        coordinates: <%- JSON.stringify(listing.geometry.coordinates) %>
+        coordinates: listing.geometry.coordinates
       },
-      location: "<%- listing.location %>"
-    };
+      location: listing.location || ''
+    }) %>;
   </script>
 <% } %>
 <script src="/js/map.js" defer></script>
 <script>
+    function escapeShowHtml(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
     function calculateTotal() {
-        const checkIn = new Date(document.getElementById('checkIn').value);
-        const checkOut = new Date(document.getElementById('checkOut').value);
-        if (checkIn && checkOut) {
+        const checkInEl = document.getElementById('checkIn');
+        const checkOutEl = document.getElementById('checkOut');
+        const subtotalEl = document.getElementById('subtotal');
+        const taxesEl = document.getElementById('taxes');
+        const totalEl = document.getElementById('totalPrice');
+        const priceEl = document.getElementById('price-per-night');
+        if (!checkInEl || !checkOutEl || !subtotalEl || !taxesEl || !totalEl || !priceEl) return;
+
+        const checkIn = new Date(checkInEl.value);
+        const checkOut = new Date(checkOutEl.value);
+
+        if (checkInEl.value && checkOutEl.value && !isNaN(checkIn.getTime()) && !isNaN(checkOut.getTime()) && checkOut > checkIn) {
             const nights = Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
-            const pricePerNight = Number(document.getElementById('price-per-night').dataset.price);
+            const pricePerNight = Number(priceEl.dataset.price) || 0;
             const subtotal = nights * pricePerNight;
-            const taxRate = 0.18;
-            const taxAmount = subtotal * taxRate;
-            const total = subtotal + taxAmount;
-            document.getElementById('subtotal').textContent = `Subtotal: ₹${subtotal.toFixed(2)}`;
-            document.getElementById('taxes').textContent = `Taxes (18%): ₹${taxAmount.toFixed(2)}`;
-            document.getElementById('totalPrice').textContent = `Total Price (including taxes): ₹${total.toFixed(2)}`;
-            document.getElementById('totalPrice').dataset.total = total;
+            const taxAmount = subtotal * 0.18;
+            const total = Math.round((subtotal + taxAmount) * 100) / 100;
+            subtotalEl.textContent = `Subtotal: ₹${subtotal.toFixed(2)}`;
+            taxesEl.textContent = `Taxes (18%): ₹${taxAmount.toFixed(2)}`;
+            totalEl.textContent = `Total: ₹${total.toFixed(2)}`;
+            totalEl.dataset.total = total;
+        } else {
+            subtotalEl.textContent = 'Subtotal: ₹0';
+            taxesEl.textContent = 'Taxes (18%): ₹0';
+            totalEl.textContent = 'Total: ₹0';
+            totalEl.dataset.total = '0';
         }
     }
+
     function validateDates() {
-        const checkIn = new Date(document.getElementById('checkIn').value);
-        const checkOut = new Date(document.getElementById('checkOut').value);
+        const checkInVal = document.getElementById('checkIn')?.value;
+        const checkOutVal = document.getElementById('checkOut')?.value;
+        const checkIn = new Date(checkInVal);
+        const checkOut = new Date(checkOutVal);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
+        if (!checkInVal || !checkOutVal || isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) {
+            alert('Please select valid check-in and check-out dates');
+            return false;
+        }
         if (checkIn < today) {
             alert('Check-in date cannot be in the past');
             return false;
@@ -505,93 +533,116 @@ body {
         }
         return true;
     }
-    document.getElementById('reservation-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!validateDates()) {
-            return;
-        }
-        const submitButton = e.target.querySelector('button[type="submit"]');
-        submitButton.disabled = true;
-        submitButton.textContent = 'Processing...';
-        try {
-            const formData = {
-                listingId: document.getElementById('listingId').value,
-                checkIn: document.getElementById('checkIn').value,
-                checkOut: document.getElementById('checkOut').value,
-                numberOfGuests: parseInt(document.getElementById('numberOfGuests').value) || 1,
-                totalPrice: parseFloat(document.getElementById('totalPrice').dataset.total)
-            };
-            if (!formData.listingId || !formData.checkIn || !formData.checkOut || !formData.numberOfGuests) {
-                throw new Error('Please fill in all required fields');
+
+    const reservationForm = document.getElementById('reservation-form');
+    const checkInInputEl = document.getElementById('checkIn');
+    const checkOutInputEl = document.getElementById('checkOut');
+
+    if (reservationForm) {
+        reservationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!validateDates()) {
+                return;
             }
-            const response = await fetch('/reservations', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(formData)
-            });
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || data.details || 'Failed to create reservation');
+            const razorpayKey = <%- JSON.stringify(typeof razorpayKeyId !== "undefined" && razorpayKeyId ? razorpayKeyId : "") %>;
+            if (!razorpayKey || typeof Razorpay === 'undefined') {
+                alert('Payment gateway is temporarily unavailable. Please try again later.');
+                return;
             }
-            const options = {
-                key: '<%= typeof razorpayKeyId !== "undefined" && razorpayKeyId ? razorpayKeyId : "" %>',
-                amount: data.amount,
-                currency: "INR",
-                name: "StayEase",
-                description: "Reservation Payment",
-                order_id: data.orderId,
-                handler: async function (response) {
-                    try {
-                        const verifyResponse = await fetch('/reservations/verify-payment', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                razorpay_order_id: response.razorpay_order_id,
-                                razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_signature: response.razorpay_signature,
-                                reservationId: data.reservationId
-                            })
-                        });
-                        const verifyData = await verifyResponse.json();
-                        if (verifyData.success) {
-                            window.location.href = `/reservations/success?reservationId=${data.reservationId}`;
-                        } else {
-                            throw new Error('Payment verification failed');
-                        }
-                    } catch (error) {
-                        console.error('Payment verification error:', error);
-                        alert('Payment verification failed. Please contact support.');
-                    }
-                },
-                prefill: {
-                    name: '<%= currUser ? currUser.username : "" %>',
-                    email: '<%= currUser ? currUser.email : "" %>'
-                },
-                theme: {
-                    color: "#28a745"
+
+            const submitButton = e.target.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Processing...';
+            try {
+                const formData = {
+                    listingId: document.getElementById('listingId').value,
+                    checkIn: checkInInputEl.value,
+                    checkOut: checkOutInputEl.value,
+                    numberOfGuests: parseInt(document.getElementById('numberOfGuests').value, 10) || 1
+                };
+                if (!formData.listingId || !formData.checkIn || !formData.checkOut || !formData.numberOfGuests) {
+                    throw new Error('Please fill in all required fields');
                 }
-            };
-            const rzp1 = new Razorpay(options);
-            rzp1.open();
-            rzp1.on('payment.failed', function (response){
-                alert(response.error.description);
-                window.location.href = `/reservations/failed?reservationId=${data.reservationId}`;
-            });
-        } catch (error) {
-            console.error('Reservation error:', error);
-            alert(error.message || 'Failed to create reservation');
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = 'Reserve Now';
-        }
-    });
-    document.getElementById('checkIn').addEventListener('change', calculateTotal);
-    document.getElementById('checkOut').addEventListener('change', calculateTotal);
+                const response = await fetch('/reservations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || data.details || 'Failed to create reservation');
+                }
+                const options = {
+                    key: razorpayKey,
+                    amount: data.amount,
+                    currency: "INR",
+                    name: "StayEase",
+                    description: "Reservation Payment",
+                    order_id: data.orderId,
+                    handler: async function (response) {
+                        try {
+                            const verifyResponse = await fetch('/reservations/verify-payment', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    reservationId: data.reservationId
+                                })
+                            });
+                            const verifyData = await verifyResponse.json();
+                            if (verifyResponse.ok && verifyData.success) {
+                                window.location.href = `/reservations/success?reservationId=${data.reservationId}`;
+                            } else {
+                                throw new Error(verifyData.error || 'Payment verification failed');
+                            }
+                        } catch (error) {
+                            console.error('Payment verification error:', error);
+                            alert(error.message || 'Payment verification failed. Please contact support.');
+                        }
+                    },
+                    prefill: {
+                        name: <%- JSON.stringify(currUser ? (currUser.username || "") : "") %>,
+                        email: <%- JSON.stringify(currUser ? (currUser.email || "") : "") %>
+                    },
+                    theme: {
+                        color: "#28a745"
+                    }
+                };
+                const rzp1 = new Razorpay(options);
+                rzp1.on('payment.failed', function (response) {
+                    alert(response.error?.description || 'Payment failed');
+                    window.location.href = `/reservations/failed?reservationId=${data.reservationId}`;
+                });
+                rzp1.open();
+            } catch (error) {
+                console.error('Reservation error:', error);
+                alert(error.message || 'Failed to create reservation');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.innerHTML = '<i class="fas fa-lock me-2"></i>Reserve Now';
+            }
+        });
+    }
+
+    if (checkInInputEl && checkOutInputEl) {
+        checkInInputEl.addEventListener('change', function () {
+            if (this.value) {
+                const nextDay = new Date(this.value);
+                nextDay.setDate(nextDay.getDate() + 1);
+                checkOutInputEl.min = nextDay.toISOString().split('T')[0];
+            }
+            calculateTotal();
+        });
+        checkOutInputEl.addEventListener('change', calculateTotal);
+    }
 </script>
 <script>
 async function deleteListing(listingId) {
@@ -652,13 +703,13 @@ document.addEventListener("DOMContentLoaded", function() {
             const data = await res.json();
 
             if (!res.ok || !data.success) {
-                aiChatResponse.innerHTML = `<div class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i> ${data.message || "AI assistant is temporarily unavailable."}</div>`;
+                aiChatResponse.innerHTML = `<div class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i> ${escapeShowHtml(data.message || "AI assistant is temporarily unavailable.")}</div>`;
                 return;
             }
 
             aiChatResponse.innerHTML = `
-                <div class="mb-2"><strong>Q:</strong> <span class="text-secondary">${qText}</span></div>
-                <div><strong class="text-primary"><i class="fa-solid fa-robot me-1"></i> AI:</strong> <span class="text-dark">${data.answer}</span></div>
+                <div class="mb-2"><strong>Q:</strong> <span class="text-secondary">${escapeShowHtml(qText)}</span></div>
+                <div><strong class="text-primary"><i class="fa-solid fa-robot me-1"></i> AI:</strong> <span class="text-dark">${escapeShowHtml(data.answer)}</span></div>
             `;
 
         } catch (err) {
@@ -776,7 +827,7 @@ document.addEventListener("DOMContentLoaded", function() {
       .then(res => res.json())
       .then(data => {
         if (data.success && data.summary) {
-          aiReviewSummaryBox.innerHTML = `<p class="text-dark small mb-0"><i class="fa-solid fa-quote-left text-primary me-2"></i>${data.summary}</p>`;
+          aiReviewSummaryBox.innerHTML = `<p class="text-dark small mb-0"><i class="fa-solid fa-quote-left text-primary me-2"></i>${escapeShowHtml(data.summary)}</p>`;
         } else {
           aiReviewSummaryBox.innerHTML = `<p class="text-muted small mb-0">Guests consistently share valuable feedback for this property.</p>`;
         }
@@ -788,4 +839,3 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 });
 </script>
-</body>

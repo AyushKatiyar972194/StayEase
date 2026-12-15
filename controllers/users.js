@@ -1,76 +1,96 @@
 const User = require("../models/user.js");
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
+const { sanitizeRedirectUrl } = require("../utils/helpers.js");
 
-// Create a transporter for sending emails
-const transporter = nodemailer.createTransport({
-    service: 'gmail',
+function getMailTransporter() {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    return null;
+  }
+  return nodemailer.createTransport({
+    service: "gmail",
     auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS
     }
-});
+  });
+}
 
 function signupForm(req, res) {
   res.render("users/signup.ejs");
 }
 
-async function signup(req, res) {
+async function signup(req, res, next) {
   try {
     let { username, email, password, confirmPassword } = req.body;
+    email = typeof email === "string" ? email.trim().toLowerCase() : "";
+    username = typeof username === "string" ? username.trim() : "";
 
-    // Validate password match
-    if (password !== confirmPassword) {
-      req.flash("error", "Passwords do not match");
+    if (!email || !username || !password) {
+      req.flash("error", "All fields are required.");
       return res.redirect("/signup");
     }
 
-    // Check if user already exists
+    if (password.length < 6) {
+      req.flash("error", "Password must be at least 6 characters long.");
+      return res.redirect("/signup");
+    }
+
+    if (password !== confirmPassword) {
+      req.flash("error", "Passwords do not match.");
+      return res.redirect("/signup");
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      req.flash("error", "Email already registered");
+      req.flash("error", "Email is already registered.");
       return res.redirect("/signup");
     }
 
-    // Create new user
     const newUser = new User({ email, username });
     const registeredUser = await User.register(newUser, password);
 
-    // Generate verification token
-    const verificationToken = crypto.randomBytes(20).toString('hex');
+    const verificationToken = crypto.randomBytes(20).toString("hex");
     registeredUser.verificationToken = verificationToken;
-    registeredUser.verificationTokenExpires = Date.now() + 24 * 3600000; // 24 hours
+    registeredUser.verificationTokenExpires = Date.now() + 24 * 3600000;
     await registeredUser.save();
 
-    // Send verification email
-    const verificationUrl = `${req.protocol}://${req.get('host')}/verify-email/${verificationToken}`;
-    const mailOptions = {
-      to: registeredUser.email,
-      from: process.env.EMAIL_USER,
-      subject: 'Verify your email address',
-      text: `Welcome to StayEase! Please click on the following link to verify your email address:\n\n
-        ${verificationUrl}\n\n
-        This link will expire in 24 hours.\n`
-    };
+    let emailSent = false;
+    const transporter = getMailTransporter();
+    if (transporter) {
+      try {
+        const verificationUrl = `${req.protocol}://${req.get("host")}/verify-email/${verificationToken}`;
+        await transporter.sendMail({
+          to: registeredUser.email,
+          from: process.env.EMAIL_USER,
+          subject: "Verify your StayEase email address",
+          text: `Welcome to StayEase! Please click on the following link to verify your email address:\n\n${verificationUrl}\n\nThis link will expire in 24 hours.\n`
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn("Signup verification email skipped/failed:", mailErr.message);
+      }
+    }
 
-    await transporter.sendMail(mailOptions);
-
-    // Log the user in
     req.login(registeredUser, (err) => {
       if (err) {
         return next(err);
       }
-      req.flash("success", "Welcome to StayEase! Please check your email to verify your account.");
-      res.redirect("/listings");
+      req.flash(
+        "success",
+        emailSent
+          ? "Welcome to StayEase! Please check your email to verify your account."
+          : "Welcome to StayEase! Your account has been created."
+      );
+      return res.redirect("/listings");
     });
   } catch (e) {
     console.error("Signup error:", e);
-    req.flash("error", e.message);
-    res.redirect("/signup");
+    req.flash("error", e.message || "Unable to complete signup.");
+    return res.redirect("/signup");
   }
 }
 
-// Add email verification function
 async function verifyEmail(req, res) {
   try {
     const user = await User.findOne({
@@ -89,11 +109,11 @@ async function verifyEmail(req, res) {
     await user.save();
 
     req.flash("success", "Your email has been verified. You can now log in.");
-    res.redirect("/login");
+    return res.redirect("/login");
   } catch (error) {
     console.error("Email verification error:", error);
     req.flash("error", "An error occurred during email verification.");
-    res.redirect("/login");
+    return res.redirect("/login");
   }
 }
 
@@ -102,64 +122,75 @@ function loginForm(req, res) {
 }
 
 function login(req, res) {
-  console.log('Login controller - User:', req.user);
-  console.log('Login controller - Is authenticated:', req.isAuthenticated());
-  console.log('Login controller - Session:', req.session);
-  
+  if (req.session && req.session.cookie) {
+    if (req.body.rememberMe) {
+      req.session.cookie.maxAge = 1000 * 60 * 60 * 24 * 30;
+    } else {
+      req.session.cookie.expires = false;
+    }
+  }
   req.flash("success", "Welcome back to StayEase!");
-  const redirectUrl = res.locals.redirectUrl || "/listings";
-  console.log('Redirecting to:', redirectUrl);
-  res.redirect(redirectUrl);
+  const redirectUrl = sanitizeRedirectUrl(res.locals.redirectUrl, "/listings");
+  return res.redirect(redirectUrl);
 }
 
 function logout(req, res, next) {
-  console.log('Logout - User before logout:', req.user);
   req.logout((err) => {
     if (err) {
-      console.error('Logout error:', err);
+      console.error("Logout error:", err);
       return next(err);
     }
-    console.log('Logout - User after logout:', req.user);
     req.flash("success", "You have been logged out!");
-    res.redirect("/listings");
+    return res.redirect("/listings");
   });
 }
 
 async function forgotPassword(req, res) {
   try {
-    const { email } = req.body;
-    const user = await User.findOne({ email });
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    if (!email) {
+      req.flash("error", "Please enter a valid email address.");
+      return res.redirect("/forgot-password");
+    }
 
+    const user = await User.findOne({ email });
     if (!user) {
       req.flash("error", "No account with that email address exists.");
       return res.redirect("/forgot-password");
     }
 
-    // Generate reset token
-    const token = crypto.randomBytes(20).toString('hex');
+    const transporter = getMailTransporter();
+    if (!transporter) {
+      req.flash("error", "Email reset service is temporarily unavailable on this server.");
+      return res.redirect("/forgot-password");
+    }
+
+    const token = crypto.randomBytes(20).toString("hex");
     user.resetPasswordToken = token;
-    user.resetPasswordExpires = Date.now() + 3600000; // Token expires in 1 hour
+    user.resetPasswordExpires = Date.now() + 3600000;
     await user.save();
 
-    // Send reset email
-    const resetUrl = `${req.protocol}://${req.get('host')}/reset-password/${token}`;
-    const mailOptions = {
-      to: user.email,
-      from: process.env.EMAIL_USER,
-      subject: 'Password Reset',
-      text: `You are receiving this because you (or someone else) has requested the reset of the password for your account.\n\n
-        Please click on the following link, or paste this into your browser to complete the process:\n\n
-        ${resetUrl}\n\n
-        If you did not request this, please ignore this email and your password will remain unchanged.\n`
-    };
+    const resetUrl = `${req.protocol}://${req.get("host")}/reset-password/${token}`;
+    try {
+      await transporter.sendMail({
+        to: user.email,
+        from: process.env.EMAIL_USER,
+        subject: "StayEase Password Reset",
+        text: `You requested a password reset for your StayEase account.\n\nClick the following link to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.\n`
+      });
+    } catch (mailErr) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+      await user.save();
+      throw mailErr;
+    }
 
-    await transporter.sendMail(mailOptions);
     req.flash("success", "Check your email for password reset instructions.");
-    res.redirect("/login");
+    return res.redirect("/login");
   } catch (error) {
     console.error("Forgot password error:", error);
-    req.flash("error", "An error occurred. Please try again.");
-    res.redirect("/forgot-password");
+    req.flash("error", "Unable to send reset email right now. Please try again.");
+    return res.redirect("/forgot-password");
   }
 }
 
@@ -175,16 +206,26 @@ async function resetPasswordForm(req, res) {
       return res.redirect("/forgot-password");
     }
 
-    res.render("users/reset-password.ejs", { token: req.params.token });
+    return res.render("users/reset-password.ejs", { token: req.params.token });
   } catch (error) {
     console.error("Reset password form error:", error);
     req.flash("error", "An error occurred. Please try again.");
-    res.redirect("/forgot-password");
+    return res.redirect("/forgot-password");
   }
 }
 
 async function resetPassword(req, res) {
   try {
+    const { password, confirmPassword } = req.body;
+    if (!password || password.length < 6) {
+      req.flash("error", "Password must be at least 6 characters long.");
+      return res.redirect(`/reset-password/${req.params.token}`);
+    }
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      req.flash("error", "Passwords do not match.");
+      return res.redirect(`/reset-password/${req.params.token}`);
+    }
+
     const user = await User.findOne({
       resetPasswordToken: req.params.token,
       resetPasswordExpires: { $gt: Date.now() }
@@ -195,26 +236,25 @@ async function resetPassword(req, res) {
       return res.redirect("/forgot-password");
     }
 
-    // Set new password
-    await user.setPassword(req.body.password);
+    await user.setPassword(password);
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    req.flash("success", "Your password has been updated.");
-    res.redirect("/login");
+    req.flash("success", "Your password has been updated. Please log in.");
+    return res.redirect("/login");
   } catch (error) {
     console.error("Reset password error:", error);
     req.flash("error", "An error occurred. Please try again.");
-    res.redirect("/forgot-password");
+    return res.redirect("/forgot-password");
   }
 }
 
-module.exports = { 
-  signupForm, 
-  signup, 
-  loginForm, 
-  login, 
+module.exports = {
+  signupForm,
+  signup,
+  loginForm,
+  login,
   logout,
   forgotPassword,
   resetPassword,

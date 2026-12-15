@@ -5,3 +5,6 @@ tempCodeRunnerFile.js
 *.log
 .vscode/
 .qodo/
+.opencode/
+.omnirush/
+output/

@@ -40,6 +40,12 @@ const reservationSchema = new mongoose.Schema({
     orderId: {
         type: String
     },
+    paymentError: {
+        type: String
+    },
+    paymentVerifiedAt: {
+        type: Date
+    },
     cancelledAt: {
         type: Date
     },
@@ -68,6 +74,9 @@ const reservationSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
+
+reservationSchema.index({ listing: 1, status: 1, checkIn: 1, checkOut: 1 });
+reservationSchema.index({ user: 1, createdAt: -1 });
 
 const Reservation = mongoose.model("Reservation", reservationSchema);
 module.exports = Reservation; 

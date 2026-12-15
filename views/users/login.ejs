@@ -7,6 +7,7 @@
       <h1 class="fw-bold fs-3 mt-2 mb-1">Welcome Back</h1>
       <div class="text-muted mb-2">Login to your StayEase account</div>
     </div>
+    <% if (typeof isGoogleAuthEnabled === 'undefined' || isGoogleAuthEnabled) { %>
     <a href="/auth/google" class="google-btn-auth mb-3" style="text-decoration: none;">
       <div class="google-btn-auth-content">
         <div class="google-btn-auth-icon">
@@ -24,6 +25,7 @@
       </div>
     </a>
     <div class="or-divider my-3"><span>or</span></div>
+    <% } %>
     <form action="/login" method="POST" novalidate class="needs-validation">
       <div class="mb-3 input-group">
         <span class="input-group-text bg-light border-0"><i class="bi bi-person"></i></span>

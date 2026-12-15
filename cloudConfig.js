@@ -1,21 +1,26 @@
 const cloudinary = require('cloudinary').v2;
-
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
-cloudinary.config({
-    cloud_name:process.env.CLOUD_NAME,
-    api_key:process.env.CLOUD_API_KEY,
-    api_secret:process.env.CLOUD_API_SECRET
-});
+
+if (process.env.CLOUD_NAME && process.env.CLOUD_API_KEY && process.env.CLOUD_API_SECRET) {
+    cloudinary.config({
+        cloud_name: process.env.CLOUD_NAME,
+        api_key: process.env.CLOUD_API_KEY,
+        api_secret: process.env.CLOUD_API_SECRET
+    });
+}
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const storage = new CloudinaryStorage({
     cloudinary: cloudinary,
     params: {
       folder: 'stayease_DEV',
-      allowedFormats: ["png","jpg","jpeg"]
+      allowedFormats: ["png", "jpg", "jpeg", "webp"]
     },
-  });
+});
 
-  module.exports={
+module.exports = {
     cloudinary,
-    storage
-  };
+    storage,
+    MAX_FILE_SIZE
+};

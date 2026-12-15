@@ -1,11 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const wrapAsync = require("../utils/wrapAsync.js");
-// const ExpressError = require("../utils/ExpressError.js");
-// const { listingSchema } = require("../schema.js");
-const Listing = require("../models/listing.js");
 const { isLoggedIn, isOwner, validateListing } = require("../middleware.js");
-const { fileSizeLimit } = require("../cloudConfig.js");
 const {
   index,
   renderNewForm,
@@ -18,9 +14,23 @@ const {
   search,
   aiSearch
 } = require("../controllers/listings.js");
-const multer  = require('multer');
-const {storage} = require("../cloudConfig.js")
-const upload = multer({ storage });
+const multer = require("multer");
+const { storage, MAX_FILE_SIZE } = require("../cloudConfig.js");
+const ExpressError = require("../utils/ExpressError.js");
+
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: MAX_FILE_SIZE
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith("image/")) {
+      cb(null, true);
+    } else {
+      cb(new ExpressError(400, "Only image files (PNG, JPG, JPEG, WebP) are allowed."));
+    }
+  }
+});
 
 // AI Search route
 router.get("/ai-search", wrapAsync(aiSearch));
@@ -34,36 +44,29 @@ router.get("/filter/:id", wrapAsync(filter));
 // New route must come before /:id routes
 router.get("/new", isLoggedIn, renderNewForm);
 
-// Delete route must come before the /:id route to prevent conflicts
-router.delete("/:id", isLoggedIn, isOwner, wrapAsync(deleteListings));
-
 // Index and Create routes
 router.route("/")
-.get(wrapAsync(index))
-.post(isLoggedIn, upload.fields([{ name: 'listing[image]', maxCount: 1 }, { name: 'listing[images]', maxCount: 10 }]), validateListing, wrapAsync(createListings));
+  .get(wrapAsync(index))
+  .post(
+    isLoggedIn,
+    upload.fields([{ name: "listing[image]", maxCount: 1 }, { name: "listing[images]", maxCount: 10 }]),
+    validateListing,
+    wrapAsync(createListings)
+  );
 
-// Show, Update, and Edit routes
-router.route("/:id")
-.get(wrapAsync(showListings))
-.put(isLoggedIn, isOwner, upload.fields([{ name: 'listing[image]', maxCount: 1 }, { name: 'listing[images]', maxCount: 10 }]), validateListing, wrapAsync(updateListings));
-
+// Edit route
 router.get("/:id/edit", isLoggedIn, isOwner, wrapAsync(renderEditForm));
 
-//New Route
-router.get("/new", isLoggedIn, renderNewForm);
-//Index Route
-// await Listing.find({}).then ((res)=>{
-//     console.log(res);
-// });
-// res.send("Hi, I am root");
-
-//Create Route
-
-
-//Edit Route
-
-
-//Update Route
-
+// Show, Update, and Delete routes
+router.route("/:id")
+  .get(wrapAsync(showListings))
+  .put(
+    isLoggedIn,
+    isOwner,
+    upload.fields([{ name: "listing[image]", maxCount: 1 }, { name: "listing[images]", maxCount: 10 }]),
+    validateListing,
+    wrapAsync(updateListings)
+  )
+  .delete(isLoggedIn, isOwner, wrapAsync(deleteListings));
 
 module.exports = router;

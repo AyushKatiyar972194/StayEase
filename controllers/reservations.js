@@ -1,281 +1,227 @@
-const Razorpay = require('razorpay');
-const crypto = require('crypto');
+const mongoose = require("mongoose");
+const Razorpay = require("razorpay");
+const crypto = require("crypto");
 const Reservation = require("../models/reservation");
 const Listing = require("../models/listing");
 const User = require("../models/user");
-const moment = require("moment");
+const { wantsJson } = require("../utils/helpers");
 
-// Helper function to get or create user from Google OAuth data or regular user
-async function getOrCreateUser(user) {
-    try {
-        // If it's a regular user from the session
-        if (user._id) {
-            const dbUser = await User.findById(user._id);
-            if (!dbUser) {
-                throw new Error('User not found in database');
-            }
-            return dbUser;
-        }
-
-        // If it's a Google OAuth user
-        if (user.emails && user.emails[0]) {
-            const email = user.emails[0].value;
-            let dbUser = await User.findOne({ 
-                $or: [
-                    { email: email },
-                    { googleId: user.id }
-                ]
-            });
-
-            if (!dbUser) {
-                // Parse name from Google profile
-                const name = {
-                    givenName: user.name?.givenName || user.displayName?.split(' ')[0] || null,
-                    familyName: user.name?.familyName || user.displayName?.split(' ').slice(1).join(' ') || null
-                };
-
-                dbUser = new User({
-                    email: email,
-                    googleId: user.id,
-                    name: name,
-                    username: user.displayName || email.split('@')[0],
-                    isVerified: true // Google OAuth users are pre-verified
-                });
-                await dbUser.save();
-                console.log('Created new user for Google OAuth:', { 
-                    userId: dbUser._id, 
-                    email: dbUser.email,
-                    name: dbUser.name,
-                    username: dbUser.username,
-                    googleId: dbUser.googleId
-                });
-            } else {
-                // Update existing user with Google ID if not set
-                dbUser.googleId = user.id;
-                if (!dbUser.name.givenName && user.name?.givenName) {
-                    dbUser.name.givenName = user.name.givenName;
-                }
-                if (!dbUser.name.familyName && user.name?.familyName) {
-                    dbUser.name.familyName = user.name.familyName;
-                }
-                if (!dbUser.username && user.displayName) {
-                    dbUser.username = user.displayName;
-                }
-                await dbUser.save();
-                console.log('Updated existing user with Google data:', {
-                    userId: dbUser._id,
-                    email: dbUser.email,
-                    name: dbUser.name,
-                    username: dbUser.username,
-                    googleId: dbUser.googleId
-                });
-            }
-            return dbUser;
-        }
-
-        throw new Error('Invalid user data');
-    } catch (error) {
-        console.error('Error in getOrCreateUser:', {
-            error: error.message,
-            user: user ? {
-                id: user.id || user._id,
-                email: user.email || user.emails?.[0]?.value,
-                name: user.name || user.displayName
-            } : 'no user data'
-        });
-        throw error;
+function getRazorpayClient() {
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keyId || !keySecret) {
+        return null;
     }
+    return new Razorpay({
+        key_id: keyId,
+        key_secret: keySecret
+    });
 }
 
-// Initialize Razorpay with environment variables
-const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET
-});
-
-// Validate dates
 function validateDates(checkIn, checkOut) {
     const checkInDate = new Date(checkIn);
     const checkOutDate = new Date(checkOut);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const maxFutureDate = new Date();
-    maxFutureDate.setFullYear(today.getFullYear() + 1); // Max 1 year in future
+    maxFutureDate.setFullYear(today.getFullYear() + 1);
 
     if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
-        return { valid: false, error: 'Invalid date format' };
+        return { valid: false, error: "Invalid date format" };
     }
 
     if (checkInDate < today) {
-        return { valid: false, error: 'Check-in date cannot be in the past' };
+        return { valid: false, error: "Check-in date cannot be in the past" };
     }
 
     if (checkOutDate <= checkInDate) {
-        return { valid: false, error: 'Check-out date must be after check-in date' };
+        return { valid: false, error: "Check-out date must be after check-in date" };
     }
 
     if (checkInDate > maxFutureDate) {
-        return { valid: false, error: 'Check-in date cannot be more than 1 year in the future' };
+        return { valid: false, error: "Check-in date cannot be more than 1 year in the future" };
     }
 
     if (checkOutDate > maxFutureDate) {
-        return { valid: false, error: 'Check-out date cannot be more than 1 year in the future' };
+        return { valid: false, error: "Check-out date cannot be more than 1 year in the future" };
     }
 
-    return { 
+    const nights = Math.ceil((checkOutDate - checkInDate) / (1000 * 60 * 60 * 24));
+    if (nights < 1) {
+        return { valid: false, error: "Booking must be for at least 1 night" };
+    }
+
+    return {
         valid: true,
         checkInDate,
-        checkOutDate
+        checkOutDate,
+        nights
     };
+}
+
+function computeServerPrice(pricePerNight, nights) {
+    const numericPrice = Number(pricePerNight);
+    if (!numericPrice || isNaN(numericPrice) || numericPrice <= 0 || !nights || nights < 1) {
+        return null;
+    }
+    const subtotal = numericPrice * nights;
+    const taxes = subtotal * 0.18;
+    const totalPrice = Math.round((subtotal + taxes) * 100) / 100;
+    return { subtotal, taxes, totalPrice };
+}
+
+function calculateCancellationPolicy(reservation, now = new Date()) {
+    if (reservation.status === "pending") {
+        return {
+            refundAmount: 0,
+            cancellationFee: 0,
+            cancellationReason: "Pending booking cancelled prior to payment completion",
+            refundStatus: "not_applicable"
+        };
+    }
+
+    const bookingTime = new Date(reservation.createdAt);
+    const hoursSinceBooking = (now - bookingTime) / (1000 * 60 * 60);
+    const hasCheckedIn = now >= new Date(reservation.checkIn);
+
+    if (!hasCheckedIn && hoursSinceBooking <= 1) {
+        return {
+            refundAmount: reservation.totalPrice,
+            cancellationFee: 0,
+            cancellationReason: "Cancelled within 1 hour (100% Refund Issued)",
+            refundStatus: "pending"
+        };
+    }
+
+    return {
+        refundAmount: 0,
+        cancellationFee: reservation.totalPrice,
+        cancellationReason: hasCheckedIn
+            ? "Cancelled on/after check-in date (Non-Refundable Policy Applied)"
+            : "Cancelled after 1 hour (Non-Refundable Policy Applied)",
+        refundStatus: "not_applicable"
+    };
+}
+
+function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
+    if (!orderId || !paymentId || !signature || !secret) return false;
+    const body = `${orderId}|${paymentId}`;
+    const expectedSignature = crypto
+        .createHmac("sha256", secret)
+        .update(body)
+        .digest("hex");
+
+    const sigBuf = Buffer.from(String(signature), "utf8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf8");
+    if (sigBuf.length !== expectedBuf.length) {
+        return false;
+    }
+    return crypto.timingSafeEqual(sigBuf, expectedBuf);
 }
 
 // Create a new reservation and Razorpay order
 async function createReservation(req, res) {
     try {
-        console.log('Creating reservation with data:', {
-            body: req.body,
-            user: req.user ? { 
-                id: req.user.id || req.user._id, 
-                email: req.user.email || req.user.emails?.[0]?.value 
-            } : 'not logged in'
-        });
-
-        // Check if user is logged in
         if (!req.user) {
-            console.log('Authentication error: User not logged in');
             return res.status(401).json({
                 success: false,
-                error: 'Please login to make a reservation'
+                error: "Please login to make a reservation"
             });
         }
 
-        // Use the authenticated user directly since they're already in the database
         const dbUser = req.user;
+        const { listingId, checkIn, checkOut, numberOfGuests } = req.body;
+        const parsedGuests = parseInt(numberOfGuests, 10);
 
-        const { listingId, checkIn, checkOut, numberOfGuests, totalPrice } = req.body;
-
-        // Validate required fields
-        if (!listingId || !checkIn || !checkOut || !numberOfGuests || !totalPrice) {
-            console.log('Validation error: Missing required fields', { 
-                listingId, 
-                checkIn, 
-                checkOut, 
-                numberOfGuests, 
-                totalPrice,
-                hasListingId: !!listingId,
-                hasCheckIn: !!checkIn,
-                hasCheckOut: !!checkOut,
-                hasNumberOfGuests: !!numberOfGuests,
-                hasTotalPrice: !!totalPrice
-            });
+        if (!listingId || !checkIn || !checkOut || !parsedGuests || parsedGuests < 1) {
             return res.status(400).json({
                 success: false,
-                error: 'Missing required fields'
+                error: "Missing or invalid booking details"
             });
         }
 
-        // Validate dates with new function
+        if (!mongoose.Types.ObjectId.isValid(listingId)) {
+            return res.status(400).json({
+                success: false,
+                error: "Invalid listing ID"
+            });
+        }
+
         const dateValidation = validateDates(checkIn, checkOut);
         if (!dateValidation.valid) {
-            console.log('Validation error:', dateValidation.error);
             return res.status(400).json({
                 success: false,
                 error: dateValidation.error
             });
         }
 
-        // Check if listing exists
         const listing = await Listing.findById(listingId);
         if (!listing) {
-            console.log('Validation error: Listing not found', { listingId });
             return res.status(404).json({
                 success: false,
-                error: 'Listing not found'
+                error: "Listing not found"
+            });
+        }
+
+        // Compute authoritative price on the server (never trust client totalPrice)
+        const pricing = computeServerPrice(listing.price, dateValidation.nights);
+        if (!pricing || pricing.totalPrice <= 0) {
+            return res.status(400).json({
+                success: false,
+                error: "Invalid property pricing for reservation"
             });
         }
 
         // Check for date overlap with active confirmed or recent pending reservations
         const existingOverlap = await Reservation.findOne({
             listing: listingId,
-            status: { $in: ['confirmed', 'pending'] },
+            status: { $in: ["confirmed", "pending"] },
             checkIn: { $lt: dateValidation.checkOutDate },
             checkOut: { $gt: dateValidation.checkInDate }
         });
 
         if (existingOverlap) {
-            if (existingOverlap.status === 'confirmed') {
+            if (existingOverlap.status === "confirmed") {
                 return res.status(400).json({
                     success: false,
-                    error: 'This property is already reserved for the selected dates. Please choose different dates.'
+                    error: "This property is already reserved for the selected dates. Please choose different dates."
                 });
-            } else {
-                const pendingAgeMinutes = (new Date() - new Date(existingOverlap.createdAt)) / (1000 * 60);
-                if (pendingAgeMinutes < 10 && existingOverlap.user.toString() !== dbUser._id.toString()) {
-                    return res.status(400).json({
-                        success: false,
-                        error: 'Another guest is currently completing checkout for these dates. Please try again in a few minutes or choose different dates.'
-                    });
-                }
+            }
+            const pendingAgeMinutes = (Date.now() - new Date(existingOverlap.createdAt).getTime()) / (1000 * 60);
+            if (pendingAgeMinutes < 10 && existingOverlap.user.toString() !== dbUser._id.toString()) {
+                return res.status(400).json({
+                    success: false,
+                    error: "Another guest is currently completing checkout for these dates. Please try again in a few minutes or choose different dates."
+                });
             }
         }
 
-        // Create reservation in pending state
+        const rzp = getRazorpayClient();
+        if (!rzp) {
+            return res.status(503).json({
+                success: false,
+                error: "Payment gateway is currently unavailable. Please contact support."
+            });
+        }
+
         const reservation = new Reservation({
             listing: listingId,
-            user: dbUser._id, // Use the MongoDB user ID
+            user: dbUser._id,
             checkIn: dateValidation.checkInDate,
             checkOut: dateValidation.checkOutDate,
-            numberOfGuests: parseInt(numberOfGuests),
-            totalPrice: parseFloat(totalPrice),
-            status: 'pending'
+            numberOfGuests: parsedGuests,
+            totalPrice: pricing.totalPrice,
+            status: "pending"
         });
 
-        try {
-            await reservation.save();
-            console.log('Reservation saved successfully:', { 
-                reservationId: reservation._id,
-                userId: dbUser._id,
-                email: dbUser.email,
-                checkIn: dateValidation.checkInDate,
-                checkOut: dateValidation.checkOutDate
-            });
-        } catch (dbError) {
-            console.error('Database error while saving reservation:', {
-                error: dbError,
-                code: dbError.code,
-                message: dbError.message,
-                validationErrors: dbError.errors,
-                userId: dbUser._id,
-                reservationData: {
-                    listing: listingId,
-                    user: dbUser._id,
-                    checkIn: dateValidation.checkInDate,
-                    checkOut: dateValidation.checkOutDate,
-                    numberOfGuests,
-                    totalPrice
-                }
-            });
-            return res.status(500).json({
-                success: false,
-                error: 'Failed to save reservation to database'
-            });
-        }
-
-        // Create Razorpay order with additional validation
-        if (totalPrice <= 0) {
-            console.log('Validation error: Invalid total price', { totalPrice });
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid total price'
-            });
-        }
+        await reservation.save();
 
         const options = {
-            amount: Math.round(totalPrice * 100), // Convert to paise
+            amount: Math.round(pricing.totalPrice * 100),
             currency: "INR",
             receipt: reservation._id.toString(),
             notes: {
-                listingId,
+                listingId: String(listingId),
                 userId: dbUser._id.toString(),
                 checkIn: dateValidation.checkInDate.toISOString(),
                 checkOut: dateValidation.checkOutDate.toISOString()
@@ -283,47 +229,34 @@ async function createReservation(req, res) {
         };
 
         try {
-            console.log('Creating Razorpay order with options:', options);
-            const order = await razorpay.orders.create(options);
-            console.log('Razorpay order created successfully:', { orderId: order.id });
-            
-            res.json({
+            const order = await rzp.orders.create(options);
+            reservation.orderId = order.id;
+            await reservation.save();
+
+            return res.json({
                 success: true,
                 orderId: order.id,
                 amount: order.amount,
                 reservationId: reservation._id
             });
         } catch (razorpayError) {
-            console.error('Razorpay error:', {
-                error: razorpayError,
-                message: razorpayError.message,
-                code: razorpayError.code
-            });
-            // Clean up the reservation if Razorpay order creation fails
+            console.error("Razorpay order creation error:", razorpayError.message);
             await Reservation.findByIdAndDelete(reservation._id);
             return res.status(500).json({
                 success: false,
-                error: 'Failed to create payment order'
+                error: "Failed to create payment order"
             });
         }
     } catch (error) {
-        console.error('Error creating reservation:', {
-            message: error.message,
-            stack: error.stack,
-            body: req.body,
-            user: req.user ? { 
-                id: req.user.id,
-                email: req.user.emails?.[0]?.value
-            } : 'not logged in'
-        });
-        res.status(500).json({
+        console.error("Error creating reservation:", error);
+        return res.status(500).json({
             success: false,
-            error: 'Failed to create reservation'
+            error: "Failed to create reservation"
         });
     }
 }
 
-// Verify Razorpay payment with enhanced security
+// Verify Razorpay payment with ownership, idempotency, order binding, and signature checks
 async function verifyPayment(req, res) {
     try {
         const {
@@ -333,108 +266,158 @@ async function verifyPayment(req, res) {
             reservationId
         } = req.body;
 
-        // Validate required fields
         if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !reservationId) {
             return res.status(400).json({
                 success: false,
-                error: 'Missing required payment verification fields'
+                error: "Missing required payment verification fields"
             });
         }
 
-        // Get reservation to verify amount
+        if (!mongoose.Types.ObjectId.isValid(reservationId)) {
+            return res.status(400).json({
+                success: false,
+                error: "Invalid reservation ID"
+            });
+        }
+
         const reservation = await Reservation.findById(reservationId);
         if (!reservation) {
             return res.status(404).json({
                 success: false,
-                error: 'Reservation not found'
+                error: "Reservation not found"
             });
         }
 
-        // Verify signature
-        const body = razorpay_order_id + "|" + razorpay_payment_id;
-        const expectedSignature = crypto
-            .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-            .update(body.toString())
-            .digest("hex");
-
-        const isAuthentic = expectedSignature === razorpay_signature;
-
-        if (isAuthentic) {
-            // Additional verification: Check if payment amount matches reservation amount
-            const order = await razorpay.orders.fetch(razorpay_order_id);
-            const expectedAmount = Math.round(reservation.totalPrice * 100);
-            
-            if (order.amount !== expectedAmount) {
-                console.error('Payment amount mismatch:', {
-                    expected: expectedAmount,
-                    received: order.amount
-                });
-                await Reservation.findByIdAndUpdate(reservationId, {
-                    status: 'failed',
-                    paymentError: 'Payment amount mismatch'
-                });
-                return res.status(400).json({
-                    success: false,
-                    error: 'Payment verification failed: Amount mismatch'
-                });
-            }
-
-            // Strict Concurrency Allotment Guarantee: Verify no other confirmed booking overlaps
-            const doubleBookingCheck = await Reservation.findOne({
-                _id: { $ne: reservationId },
-                listing: reservation.listing,
-                status: 'confirmed',
-                checkIn: { $lt: reservation.checkOut },
-                checkOut: { $gt: reservation.checkIn }
+        if (!reservation.user.equals(req.user._id)) {
+            return res.status(403).json({
+                success: false,
+                error: "You do not have permission to verify this reservation"
             });
+        }
 
-            if (doubleBookingCheck) {
-                console.error('Concurrency collision: Property booked by another user during payment verification', {
-                    reservationId,
-                    overlappingId: doubleBookingCheck._id
-                });
-                await Reservation.findByIdAndUpdate(reservationId, {
-                    status: 'failed',
-                    paymentError: 'Property was allotted to another user who completed payment first'
-                });
-                return res.status(409).json({
-                    success: false,
-                    error: 'This property was allotted to another guest who completed payment first for these dates. A full refund will be processed.'
+        if (reservation.status === "confirmed") {
+            if (reservation.paymentId === razorpay_payment_id) {
+                return res.json({
+                    success: true,
+                    message: "Payment already verified"
                 });
             }
+            return res.status(400).json({
+                success: false,
+                error: "Reservation is already confirmed"
+            });
+        }
 
-            // Update reservation status
+        if (reservation.status !== "pending") {
+            return res.status(400).json({
+                success: false,
+                error: `Cannot verify payment for a ${reservation.status} reservation`
+            });
+        }
+
+        if (reservation.orderId && reservation.orderId !== razorpay_order_id) {
             await Reservation.findByIdAndUpdate(reservationId, {
-                status: 'confirmed',
+                status: "failed",
+                paymentError: "Order ID mismatch"
+            });
+            return res.status(400).json({
+                success: false,
+                error: "Payment verification failed: Order ID mismatch"
+            });
+        }
+
+        const isAuthentic = verifyRazorpaySignature(
+            razorpay_order_id,
+            razorpay_payment_id,
+            razorpay_signature,
+            process.env.RAZORPAY_KEY_SECRET
+        );
+
+        if (!isAuthentic) {
+            await Reservation.findByIdAndUpdate(reservationId, {
+                status: "failed",
+                paymentError: "Invalid signature"
+            });
+            return res.status(400).json({
+                success: false,
+                error: "Payment verification failed: Invalid signature"
+            });
+        }
+
+        const rzp = getRazorpayClient();
+        if (!rzp) {
+            return res.status(503).json({
+                success: false,
+                error: "Payment gateway is currently unavailable"
+            });
+        }
+
+        const order = await rzp.orders.fetch(razorpay_order_id);
+        const expectedAmount = Math.round(reservation.totalPrice * 100);
+
+        if (!order || order.currency !== "INR" || order.amount !== expectedAmount) {
+            await Reservation.findByIdAndUpdate(reservationId, {
+                status: "failed",
+                paymentError: "Payment amount or currency mismatch"
+            });
+            return res.status(400).json({
+                success: false,
+                error: "Payment verification failed: Amount mismatch"
+            });
+        }
+
+        const doubleBookingCheck = await Reservation.findOne({
+            _id: { $ne: reservationId },
+            listing: reservation.listing,
+            status: "confirmed",
+            checkIn: { $lt: reservation.checkOut },
+            checkOut: { $gt: reservation.checkIn }
+        });
+
+        if (doubleBookingCheck) {
+            let refundStatus = "pending";
+            let refundId;
+            let refundError;
+            try {
+                const refund = await rzp.payments.refund(razorpay_payment_id, { amount: order.amount });
+                refundId = refund?.id;
+                refundStatus = "processed";
+            } catch (err) {
+                refundError = err?.message || "Automatic refund initiation failed";
+            }
+
+            await Reservation.findByIdAndUpdate(reservationId, {
+                status: "failed",
                 paymentId: razorpay_payment_id,
                 orderId: razorpay_order_id,
-                paymentVerifiedAt: new Date()
+                paymentError: "Property was allotted to another guest who completed payment first",
+                refundStatus,
+                refundId,
+                refundError
             });
 
-            res.json({
-                success: true,
-                message: 'Payment verified successfully'
-            });
-        } else {
-            await Reservation.findByIdAndUpdate(reservationId, {
-                status: 'failed',
-                paymentError: 'Invalid signature'
-            });
-
-            res.status(400).json({
+            return res.status(409).json({
                 success: false,
-                error: 'Payment verification failed: Invalid signature'
+                error: "This property was allotted to another guest who completed payment first for these dates. A full refund is being processed."
             });
         }
-    } catch (error) {
-        console.error('Error verifying payment:', {
-            error: error,
-            message: error.message,
-            stack: error.stack
+
+        await Reservation.findByIdAndUpdate(reservationId, {
+            status: "confirmed",
+            paymentId: razorpay_payment_id,
+            orderId: razorpay_order_id,
+            paymentVerifiedAt: new Date()
         });
-        res.status(500).json({
+
+        return res.json({
+            success: true,
+            message: "Payment verified successfully"
+        });
+    } catch (error) {
+        console.error("Error verifying payment:", error);
+        return res.status(500).json({
             success: false,
-            error: 'Failed to verify payment'
+            error: "Failed to verify payment"
         });
     }
 }
@@ -443,20 +426,35 @@ async function verifyPayment(req, res) {
 async function handleSuccess(req, res) {
     try {
         const { reservationId } = req.query;
-        const reservation = await Reservation.findById(reservationId)
-            .populate('listing')
-            .populate('user');
-
-        if (!reservation) {
-            req.flash('error', 'Reservation not found');
-            return res.redirect('/listings');
+        if (!reservationId || !mongoose.Types.ObjectId.isValid(reservationId)) {
+            req.flash("error", "Invalid reservation reference");
+            return res.redirect("/reservations/my-reservations");
         }
 
-        res.render('reservations/success.ejs', { reservation });
+        const reservation = await Reservation.findById(reservationId)
+            .populate("listing")
+            .populate("user");
+
+        if (!reservation) {
+            req.flash("error", "Reservation not found");
+            return res.redirect("/reservations/my-reservations");
+        }
+
+        if (!reservation.user || !reservation.user._id.equals(req.user._id)) {
+            req.flash("error", "You do not have permission to view this booking");
+            return res.redirect("/reservations/my-reservations");
+        }
+
+        if (reservation.status !== "confirmed") {
+            req.flash("error", "This reservation payment has not been confirmed yet.");
+            return res.redirect("/reservations/my-reservations");
+        }
+
+        return res.render("reservations/success.ejs", { reservation });
     } catch (error) {
-        console.error('Error handling success:', error);
-        req.flash('error', 'Something went wrong');
-        res.redirect('/listings');
+        console.error("Error handling success:", error);
+        req.flash("error", "Something went wrong");
+        return res.redirect("/reservations/my-reservations");
     }
 }
 
@@ -464,113 +462,91 @@ async function handleSuccess(req, res) {
 async function handleFailure(req, res) {
     try {
         const { reservationId } = req.query;
-        await Reservation.findByIdAndUpdate(reservationId, { status: 'failed' });
-
-        req.flash('error', 'Payment failed. Please try again.');
-        res.redirect('/listings');
+        if (reservationId && mongoose.Types.ObjectId.isValid(reservationId)) {
+            const reservation = await Reservation.findById(reservationId);
+            if (
+                reservation &&
+                reservation.user.equals(req.user._id) &&
+                reservation.status === "pending"
+            ) {
+                reservation.status = "failed";
+                await reservation.save();
+            }
+        }
+        return res.render("reservations/failed.ejs");
     } catch (error) {
-        console.error('Error handling failure:', error);
-        req.flash('error', 'Something went wrong');
-        res.redirect('/listings');
+        console.error("Error handling failure:", error);
+        req.flash("error", "Payment failed. Please try again.");
+        return res.redirect("/listings");
     }
 }
 
 // Get user's reservations
 async function getUserReservations(req, res) {
     try {
-        // Get user directly from database using _id
         const user = await User.findById(req.user._id);
         if (!user) {
-            console.error('User not found:', req.user._id);
             req.flash("error", "User not found");
             return res.redirect("/listings");
         }
-
-        console.log('Fetching reservations for user:', { 
-            userId: user._id,
-            email: user.email,
-            name: user.name
-        });
 
         const reservations = await Reservation.find({ user: user._id })
             .populate("listing")
             .sort("-createdAt");
 
-        console.log('Found reservations:', { 
-            count: reservations.length,
-            userId: user._id
-        });
-
-        res.render("reservations/index.ejs", { reservations });
+        return res.render("reservations/index.ejs", { reservations });
     } catch (error) {
-        console.error("Get reservations error:", {
-            error: error,
-            message: error.message,
-            stack: error.stack,
-            userId: req.user?._id
-        });
+        console.error("Get reservations error:", error);
         req.flash("error", "Failed to fetch reservations");
-        res.redirect("/listings");
+        return res.redirect("/listings");
     }
 }
 
 // Render reservation form
 async function renderReservationForm(req, res) {
     try {
-        const listing = await Listing.findById(req.params.id);
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            req.flash("error", "Listing not found");
+            return res.redirect("/listings");
+        }
+
+        const listing = await Listing.findById(id);
         if (!listing) {
             req.flash("error", "Listing not found");
             return res.redirect("/listings");
         }
-        res.render("reservations/new.ejs", { listing });
+        return res.render("reservations/new.ejs", { listing });
     } catch (error) {
         console.error("Error rendering reservation form:", error);
         req.flash("error", "Error loading reservation form");
-        res.redirect("/listings");
+        return res.redirect("/listings");
     }
 }
 
 // Cancel a reservation
 async function cancelReservation(req, res) {
     try {
-        // Get or create user from Google OAuth data
-        let dbUser;
-        try {
-            dbUser = await getOrCreateUser(req.user);
-        } catch (userError) {
-            console.error('Error finding/creating user:', userError);
-            if (req.xhr || req.headers.accept.includes('application/json')) {
-                return res.status(500).json({
-                    success: false,
-                    error: "Failed to fetch user data"
-                });
-            }
-            req.flash("error", "Failed to fetch user data");
-            return res.redirect("/reservations/my-reservations");
-        }
-
-        const reservation = await Reservation.findById(req.params.id);
-        
-        if (!reservation) {
-            if (req.xhr || req.headers.accept.includes('application/json')) {
-                return res.status(404).json({
-                    success: false,
-                    error: "Reservation not found"
-                });
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            if (wantsJson(req)) {
+                return res.status(404).json({ success: false, error: "Reservation not found" });
             }
             req.flash("error", "Reservation not found");
             return res.redirect("/reservations/my-reservations");
         }
 
-        console.log('Checking reservation ownership:', {
-            reservationUserId: reservation.user.toString(),
-            currentUserId: dbUser._id.toString(),
-            isOwner: reservation.user.equals(dbUser._id)
-        });
+        const reservation = await Reservation.findById(id);
+        if (!reservation) {
+            if (wantsJson(req)) {
+                return res.status(404).json({ success: false, error: "Reservation not found" });
+            }
+            req.flash("error", "Reservation not found");
+            return res.redirect("/reservations/my-reservations");
+        }
 
-        // Check if user owns the reservation
-        if (!reservation.user.equals(dbUser._id)) {
-            if (req.xhr || req.headers.accept.includes('application/json')) {
+        if (!reservation.user.equals(req.user._id)) {
+            if (wantsJson(req)) {
                 return res.status(403).json({
                     success: false,
                     error: "You don't have permission to cancel this reservation"
@@ -580,80 +556,76 @@ async function cancelReservation(req, res) {
             return res.redirect("/reservations/my-reservations");
         }
 
-        // Calculate cancellation details
-        const bookingTime = new Date(reservation.createdAt);
-        const now = new Date();
-        const hoursSinceBooking = (now - bookingTime) / (1000 * 60 * 60);
-        
-        let cancellationFee = 0;
-        let refundAmount = 0;
-        let cancellationReason = '';
-        
-        if (hoursSinceBooking <= 1) {
-            // Free cancellation within 1 hour - Full Refund
-            refundAmount = reservation.totalPrice;
-            cancellationFee = 0;
-            cancellationReason = 'Cancelled within 1 hour (100% Refund Issued)';
-        } else {
-            // Cancellation after 1 hour - Non-Refundable
-            refundAmount = 0;
-            cancellationFee = reservation.totalPrice;
-            cancellationReason = 'Cancelled after 1 hour (Non-Refundable Policy Applied)';
+        if (reservation.status === "cancelled") {
+            const msg = "This reservation has already been cancelled.";
+            if (wantsJson(req)) {
+                return res.status(400).json({ success: false, error: msg });
+            }
+            req.flash("error", msg);
+            return res.redirect("/reservations/my-reservations");
         }
 
-        // Update reservation status
-        reservation.status = 'cancelled';
+        if (reservation.status === "failed") {
+            const msg = "Failed reservations cannot be cancelled.";
+            if (wantsJson(req)) {
+                return res.status(400).json({ success: false, error: msg });
+            }
+            req.flash("error", msg);
+            return res.redirect("/reservations/my-reservations");
+        }
+
+        const now = new Date();
+        const policy = calculateCancellationPolicy(reservation, now);
+
+        reservation.status = "cancelled";
         reservation.cancelledAt = now;
-        reservation.cancellationFee = cancellationFee;
-        reservation.refundAmount = refundAmount;
-        reservation.cancellationReason = cancellationReason;
-        reservation.refundStatus = refundAmount > 0 ? 'pending' : 'not_applicable';
+        reservation.cancellationFee = policy.cancellationFee;
+        reservation.refundAmount = policy.refundAmount;
+        reservation.cancellationReason = policy.cancellationReason;
+        reservation.refundStatus = policy.refundStatus;
+
+        if (policy.refundAmount > 0 && reservation.paymentId) {
+            const rzp = getRazorpayClient();
+            if (rzp) {
+                try {
+                    const refund = await rzp.payments.refund(reservation.paymentId, {
+                        amount: Math.round(policy.refundAmount * 100)
+                    });
+                    reservation.refundId = refund?.id;
+                    reservation.refundStatus = "processed";
+                } catch (refundErr) {
+                    console.warn("Razorpay refund initiation error:", refundErr.message);
+                    reservation.refundStatus = "pending";
+                    reservation.refundError = refundErr.message;
+                }
+            }
+        }
 
         await reservation.save();
 
-        console.log('Reservation cancelled successfully:', {
-            reservationId: reservation._id,
-            userId: dbUser._id,
-            hoursSinceBooking,
-            refundAmount,
-            cancellationFee
-        });
-
-        // Return JSON for AJAX requests
-        if (req.xhr || req.headers.accept.includes('application/json')) {
+        if (wantsJson(req)) {
             return res.json({
                 success: true,
                 message: "Reservation cancelled successfully",
-                cancellationReason,
-                refundAmount,
-                cancellationFee,
+                cancellationReason: reservation.cancellationReason,
+                refundAmount: reservation.refundAmount,
+                cancellationFee: reservation.cancellationFee,
                 refundStatus: reservation.refundStatus
             });
         }
 
-        // Regular request - redirect with flash message
         req.flash("success", "Reservation cancelled successfully");
-        res.redirect("/reservations/my-reservations");
+        return res.redirect("/reservations/my-reservations");
     } catch (error) {
-        console.error("Error cancelling reservation:", {
-            error: error,
-            message: error.message,
-            stack: error.stack,
-            user: req.user ? { 
-                id: req.user.id,
-                email: req.user.emails?.[0]?.value
-            } : 'not logged in'
-        });
-
-        if (req.xhr || req.headers.accept.includes('application/json')) {
+        console.error("Error cancelling reservation:", error);
+        if (wantsJson(req)) {
             return res.status(500).json({
                 success: false,
                 error: "Failed to cancel reservation"
             });
         }
-
         req.flash("error", "Failed to cancel reservation");
-        res.redirect("/reservations/my-reservations");
+        return res.redirect("/reservations/my-reservations");
     }
 }
 
@@ -664,5 +636,9 @@ module.exports = {
     handleFailure,
     getUserReservations,
     renderReservationForm,
-    cancelReservation
-}; 
+    cancelReservation,
+    validateDates,
+    computeServerPrice,
+    calculateCancellationPolicy,
+    verifyRazorpaySignature
+};
