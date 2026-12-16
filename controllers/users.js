@@ -5,7 +5,7 @@ const { sanitizeRedirectUrl } = require("../utils/helpers.js");
 
 function getMailTransporter() {
   const emailUser = (process.env.EMAIL_USER || "").trim();
-  const emailPass = (process.env.EMAIL_PASS || "").trim();
+  const emailPass = (process.env.EMAIL_PASS || "").replace(/\s+/g, "");
   if (!emailUser || !emailPass) {
     return null;
   }
