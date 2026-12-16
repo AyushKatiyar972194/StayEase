@@ -177,8 +177,8 @@ async function forgotPassword(req, res) {
       await transporter.sendMail({
         to: user.email,
         from: (process.env.EMAIL_USER || "").trim(),
-        subject: "StayEase Password Reset",
-        text: `You requested a password reset for your StayEase account.\n\nClick the following link to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.\n`
+        subject: "StayEase Password Reset & Account Reminder",
+        text: buildResetEmailText({ username: user.username, resetUrl })
       });
     } catch (mailErr) {
       user.resetPasswordToken = undefined;
@@ -252,6 +252,18 @@ async function resetPassword(req, res) {
   }
 }
 
+function buildResetEmailText({ username, resetUrl }) {
+  const cleanUser = typeof username === "string" && username.trim() ? username.trim() : null;
+  const usernameSection = cleanUser ? `Your StayEase username: ${cleanUser}\n\n` : "";
+  return (
+    `You requested a password reset for your StayEase account.\n\n` +
+    usernameSection +
+    `Click the following link to reset your password (valid for 1 hour):\n\n` +
+    `${resetUrl}\n\n` +
+    `If you did not request this, please ignore this email.\n`
+  );
+}
+
 module.exports = {
   signupForm,
   signup,
@@ -261,5 +273,6 @@ module.exports = {
   forgotPassword,
   resetPassword,
   resetPasswordForm,
-  verifyEmail
+  verifyEmail,
+  buildResetEmailText
 };

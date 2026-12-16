@@ -417,3 +417,20 @@ test("Smart Match prioritizes active search criteria over saved preferences and 
     const emptyScored = scoreListingsForSmartMatch([nyFlat], clearedNoPrefs);
     assert.ok(!emptyScored[0].matchReasons.some(r => r.includes("Noida")));
 });
+
+test("Password reset email includes registered username alongside reset link", () => {
+    const { buildResetEmailText } = require("../controllers/users.js");
+    const emailBody = buildResetEmailText({
+        username: "Ayush_Katiyar_6013",
+        resetUrl: "https://stayease-flame.vercel.app/reset-password/token123"
+    });
+    assert.ok(emailBody.includes("Ayush_Katiyar_6013"));
+    assert.ok(emailBody.includes("https://stayease-flame.vercel.app/reset-password/token123"));
+
+    const withoutUser = buildResetEmailText({
+        username: "",
+        resetUrl: "https://stayease-flame.vercel.app/reset-password/token123"
+    });
+    assert.ok(!withoutUser.includes("Your StayEase username"));
+    assert.ok(withoutUser.includes("https://stayease-flame.vercel.app/reset-password/token123"));
+});
