@@ -89,6 +89,9 @@ function sanitizeAndValidateListingOutput(parsed) {
     };
 }
 
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
+const FALLBACK_GROQ_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'];
+
 /**
  * Unified AI Completion Helper (Groq Cloud API)
  */
@@ -99,33 +102,52 @@ async function callAiCompletion({ systemPrompt, userPrompt, jsonMode = true }) {
         throw new Error('AI_API_KEY is missing in environment variables.');
     }
 
-    const model = (process.env.AI_MODEL || 'llama-3.3-70b-versatile').trim() || 'llama-3.3-70b-versatile';
+    const configuredModel = (process.env.AI_MODEL || DEFAULT_GROQ_MODEL).trim() || DEFAULT_GROQ_MODEL;
+    const candidateModels = [
+        configuredModel,
+        ...FALLBACK_GROQ_MODELS.filter(m => m !== configuredModel)
+    ];
     const url = 'https://api.groq.com/openai/v1/chat/completions';
 
-    const payload = {
-        model,
-        messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.1
-    };
+    let lastErr = null;
+    for (const model of candidateModels) {
+        const payload = {
+            model,
+            messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userPrompt }
+            ],
+            temperature: 0.1
+        };
 
-    if (jsonMode) {
-        payload.response_format = { type: 'json_object' };
+        if (jsonMode) {
+            payload.response_format = { type: 'json_object' };
+        }
+
+        try {
+            const response = await axios.post(url, payload, {
+                headers: {
+                    'Authorization': `Bearer ${apiKey.trim()}`,
+                    'Content-Type': 'application/json'
+                },
+                timeout: 12000
+            });
+
+            const text = response.data?.choices?.[0]?.message?.content;
+            if (!text) throw new Error('Groq API returned empty completion text');
+            return text.trim();
+        } catch (err) {
+            lastErr = err;
+            const errCode = err?.response?.data?.error?.code;
+            const status = err?.response?.status;
+            if (errCode === 'model_not_found' || status === 404) {
+                continue;
+            }
+            throw err;
+        }
     }
 
-    const response = await axios.post(url, payload, {
-        headers: {
-            'Authorization': `Bearer ${apiKey.trim()}`,
-            'Content-Type': 'application/json'
-        },
-        timeout: 12000
-    });
-
-    const text = response.data?.choices?.[0]?.message?.content;
-    if (!text) throw new Error('Groq API returned empty completion text');
-    return text.trim();
+    throw lastErr || new Error('No available Groq model succeeded.');
 }
 
 function stripJsonFences(rawText) {
