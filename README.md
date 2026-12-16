@@ -24,7 +24,7 @@ StayEase enhances the traditional web rental experience with a **hybrid UX**:
 - **Backend**: Node.js, Express.js
 - **Database**: MongoDB (Mongoose ORM)
 - **Frontend / Templating**: EJS (`ejs-mate` layouts, Bootstrap 5, FontAwesome)
-- **AI Service Layer**: Google Gemini REST API (v1beta) via `axios`
+- **AI Service Layer**: Groq Cloud REST API (`llama-3.3-70b-versatile`) via `axios`
 - **Authentication**: Passport.js (`passport-local`, `passport-google-oauth20`, `connect-mongo` sessions)
 - **Maps & Media**: Mapbox SDK, Multer + Cloudinary
 - **Payments**: Razorpay
@@ -53,7 +53,7 @@ StayEase enhances the traditional web rental experience with a **hybrid UX**:
      +-----------------------+                 |
                                                v  (Server-Side REST)
                                    +--------------------------+
-                                   |    Google Gemini API     |
+                                   |     Groq Cloud API       |
                                    +--------------------------+
 ```
 
@@ -64,7 +64,7 @@ StayEase enhances the traditional web rental experience with a **hybrid UX**:
 ### Phase 1 — Core AI Features
 1. **AI Property Listing Assistant (Host)**:
    - Page: `/listings/new`
-   - Paste natural text $\rightarrow$ Gemini extracts `title`, `description`, `price`, `location`, `category`, `bedrooms`, `furnishing`, `amenities`, `highlights`.
+   - Paste natural text $\rightarrow$ Groq extracts `title`, `description`, `price`, `location`, `category`, `bedrooms`, `furnishing`, `amenities`, `highlights`.
    - Preview card with **"Apply Suggestions to Form"** button auto-fills form fields without auto-submitting.
 2. **AI Natural Language Property Search (Tenant)**:
    - Page: `/listings/ai-search?q=...`
@@ -78,12 +78,12 @@ StayEase enhances the traditional web rental experience with a **hybrid UX**:
 
 ### Phase 2 — Optional Enhancements
 4. **Personalized Recommendations**:
-   - Deterministic scoring engine (Budget 30% + Location 25% + Category 15% + Bedrooms 15% + Amenities 15%) + Gemini natural language rationale.
+   - Deterministic scoring engine (Budget 30% + Location 25% + Category 15% + Bedrooms 15% + Amenities 15%) + Groq natural language rationale.
 5. **Listing Completeness Checker**:
    - Page: `/listings/:id/edit`
    - Calculates listing quality score (0-100%) and actionable tips to improve property appeal.
 6. **Property Comparison Assistant**:
-   - Select 2-4 properties $\rightarrow$ side-by-side comparison table + Gemini factual trade-off summary.
+   - Select 2-4 properties $\rightarrow$ side-by-side comparison table + Groq factual trade-off summary.
 
 ---
 
@@ -94,10 +94,9 @@ ATLASDB_URL=mongodb+srv://...
 SECRET=your_session_secret
 MAP_TOKEN=your_mapbox_token
 
-# AI Provider Configuration (Supports both Google Gemini & Groq Cloud API)
-AI_PROVIDER=groq  # or 'gemini'
+# AI Provider Configuration (Groq Cloud API)
 AI_API_KEY=gsk_your_groq_api_key_here
-AI_MODEL=llama-3.3-70b-versatile  # or 'gemini-2.5-flash' for Gemini
+AI_MODEL=llama-3.3-70b-versatile
 ```
 
 ---
@@ -126,7 +125,7 @@ AI_MODEL=llama-3.3-70b-versatile  # or 'gemini-2.5-flash' for Gemini
    ```
 
 2. **Configure Environment**:
-   Create a `.env` file in the root directory with your MongoDB Atlas URL, Mapbox token, and Google Gemini API key.
+   Create a `.env` file in the root directory with your MongoDB Atlas URL, Mapbox token, and Groq API key.
 
 3. **Start the Application**:
    ```bash

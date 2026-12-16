@@ -7,6 +7,8 @@ node_modules
 .qodo
 .vscode
 docs
+Project Synopsis
+-w
 output
 test
 init

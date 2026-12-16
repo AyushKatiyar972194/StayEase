@@ -89,89 +89,43 @@ function sanitizeAndValidateListingOutput(parsed) {
     };
 }
 
-function getCleanModelName() {
-    let model = (process.env.AI_MODEL || 'gemini-2.5-flash').trim();
-    model = model.replace(/:generateContent$/, '').trim();
-    return model || 'gemini-2.5-flash';
-}
-
 /**
- * Unified Multi-Provider AI Completion Helper (Supports Groq & Google Gemini)
+ * Unified AI Completion Helper (Groq Cloud API)
  */
 async function callAiCompletion({ systemPrompt, userPrompt, jsonMode = true }) {
     const apiKey = process.env.AI_API_KEY;
-    const provider = (process.env.AI_PROVIDER || '').toLowerCase();
-    const isGroq = provider === 'groq' || (apiKey && apiKey.trim().startsWith('gsk_'));
 
     if (!apiKey) {
         throw new Error('AI_API_KEY is missing in environment variables.');
     }
 
-    if (isGroq) {
-        // Groq Cloud API (OpenAI Compatible)
-        const rawModel = process.env.AI_MODEL || 'llama-3.3-70b-versatile';
-        const model = rawModel.replace(/:generateContent$/, '').trim();
-        const url = 'https://api.groq.com/openai/v1/chat/completions';
+    const model = (process.env.AI_MODEL || 'llama-3.3-70b-versatile').trim() || 'llama-3.3-70b-versatile';
+    const url = 'https://api.groq.com/openai/v1/chat/completions';
 
-        const payload = {
-            model: model || 'llama-3.3-70b-versatile',
-            messages: [
-                { role: 'system', content: systemPrompt },
-                { role: 'user', content: userPrompt }
-            ],
-            temperature: 0.1
-        };
+    const payload = {
+        model,
+        messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.1
+    };
 
-        if (jsonMode) {
-            payload.response_format = { type: 'json_object' };
-        }
-
-        const response = await axios.post(url, payload, {
-            headers: {
-                'Authorization': `Bearer ${apiKey.trim()}`,
-                'Content-Type': 'application/json'
-            },
-            timeout: 12000
-        });
-
-        const text = response.data?.choices?.[0]?.message?.content;
-        if (!text) throw new Error('Groq API returned empty completion text');
-        return text.trim();
-    } else {
-        // Google Gemini API
-        const model = getCleanModelName();
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`;
-
-        const payload = {
-            contents: [
-                {
-                    role: 'user',
-                    parts: [
-                        { text: `${systemPrompt}\n\n${userPrompt}` }
-                    ]
-                }
-            ],
-            generationConfig: {
-                temperature: 0.1
-            }
-        };
-
-        if (jsonMode) {
-            payload.generationConfig.responseMimeType = 'application/json';
-        }
-
-        const response = await axios.post(url, payload, {
-            timeout: 12000,
-            headers: { 'Content-Type': 'application/json' }
-        });
-
-        const candidates = response.data?.candidates;
-        if (!candidates || !candidates.length) throw new Error('Empty response from Gemini API');
-
-        const text = candidates[0]?.content?.parts[0]?.text;
-        if (!text) throw new Error('No text content received from Gemini API');
-        return text.trim();
+    if (jsonMode) {
+        payload.response_format = { type: 'json_object' };
     }
+
+    const response = await axios.post(url, payload, {
+        headers: {
+            'Authorization': `Bearer ${apiKey.trim()}`,
+            'Content-Type': 'application/json'
+        },
+        timeout: 12000
+    });
+
+    const text = response.data?.choices?.[0]?.message?.content;
+    if (!text) throw new Error('Groq API returned empty completion text');
+    return text.trim();
 }
 
 function stripJsonFences(rawText) {

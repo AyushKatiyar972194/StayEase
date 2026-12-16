@@ -44,7 +44,7 @@
 1. **Property Exploration & Discovery**: Users can browse verified stays across categories (houses, apartments, beachfront, cabins, etc.), apply combined multi-attribute filters (city location, price slider, BHK layout, furnishing status, sorting), or query an AI search engine using conversational phrases (e.g., *"2 BHK flat in Noida under ₹18,000 with balcony"*).
 2. **Interactive Visual Mapping**: Every property listing is geocoded using the Mapbox Geocoding SDK. Geocoordinates are stored in MongoDB as GeoJSON `Point` primitives and visualized on client-side WebGL maps.
 3. **End-to-End Secure Booking Lifecycle**: Guests select check-in and check-out dates, review an automated pricing breakdown (subtotal + 18% GST), and initiate transactions through Razorpay. Server-side signature verification prevents client tampering, with an automated 1-hour free cancellation and refund policy.
-4. **AI-Assisted Experience (Dual Provider: Groq / Google Gemini)**:
+4. **AI-Assisted Experience (Groq Cloud API)**:
    - **Host Listing Assistant**: Hosts provide raw bullet points or rough notes, and the AI extracts structured titles, descriptions, categories, and bedroom counts.
    - **Property Grounded Q&A**: Guests can chat with an AI assistant on any property page; answers are strictly constrained to factual listing data to eliminate hallucinations.
    - **AI Review Enhancer & Sentiment Summarizer**: Polishes rough guest notes into well-crafted feedback and aggregates multi-review sentiment into concise summaries.
@@ -75,7 +75,7 @@ The application is built on the **MEN / MVC stack** (MongoDB, Express.js, Node.j
 | **Maps & Geocoding** | Mapbox GL JS & `@mapbox/mapbox-sdk` | SDK `^0.16.0`, Client `v3.5.1` | Forward geocoding of city/addresses to longitude/latitude; WebGL maps |
 | **Payment Gateway** | Razorpay Node SDK | `^2.9.6` | Order creation, payment verification via HMAC-SHA256 signatures |
 | **Email Transporter** | Nodemailer | `^7.0.3` | SMTP transmission for verification tokens and password resets |
-| **AI LLM Client** | Axios | `^1.7.4` | HTTP client communicating with Groq Cloud (Llama 3.3) or Gemini API |
+| **AI LLM Client** | Axios | `^1.7.4` | HTTP client communicating with Groq Cloud API (Llama 3.3 70B) |
 | **Flash Notifications** | `connect-flash` | `^0.1.1` | Session-backed single-render alert messages |
 | **HTTP Method Override** | `method-override` | `^3.0.0` | Enables `PUT` and `DELETE` requests from standard HTML forms |
 | **Date Manipulation** | Moment.js | `^2.30.1` | Date calculations and formatted booking calendars |
@@ -113,7 +113,7 @@ flowchart TD
         Razorpay["Razorpay Payment Gateway"]
         GoogleOAuth["Google Identity Services (OAuth 2.0)"]
         EmailService["Google Gmail SMTP (Nodemailer)"]
-        LLMProvider["Groq (Llama 3.3) / Google Gemini API"]
+        LLMProvider["Groq Cloud API (Llama 3.3)"]
     end
     
     UserClient <-->|HTTPS Requests / HTML & JSON Responses| Render
@@ -263,7 +263,7 @@ d:\Web_Development\Major_Project (2)\Major_Project
 │   └── user.js                    # Routes for /signup, /login, /logout, /forgot-password, /verify-email
 │
 ├── services/                      # Decoupled business and external service integrations
-│   └── aiService.js               # Groq Cloud & Google Gemini integration: prompt engineering & JSON parsers
+│   └── aiService.js               # Groq Cloud API integration: prompt engineering & JSON parsers
 │
 ├── utils/                         # Reusable utility functions and custom error classes
 │   ├── ExpressError.js            # Extends native Error with statusCode property
@@ -467,7 +467,7 @@ Any exception thrown inside an `async` controller (such as a database query time
 - **Detailed Step-by-Step Flow**:
   1. Form submits `GET /listings/ai-search?q=...`.
   2. `aiSearch` passes `q` to `parseNaturalSearch(q)`.
-  3. `parseNaturalSearch` calls Groq (Llama-3.3-70b) or Gemini with a strict system prompt and JSON Schema:
+  3. `parseNaturalSearch` calls Groq (`llama-3.3-70b-versatile`) with a strict system prompt and JSON Schema:
      ```json
      {
        "maxPrice": 20000,
@@ -582,7 +582,7 @@ Any exception thrown inside an `async` controller (such as a database query time
 | `createReservation(req, res)`| `controllers/reservations.js`| Router `POST /reservations` | `listingId`, dates, guests, price | Creates pending booking & Razorpay order |
 | `verifyPayment(req, res)` | `controllers/reservations.js`| Router `POST /reservations/verify-payment` | Razorpay signature & IDs | Validates HMAC-SHA256 signature, updates booking to confirmed |
 | `cancelReservation(req, res)`| `controllers/reservations.js`| Router `POST /reservations/:id/cancel` | `req.params.id` | Computes refund vs fee based on 1-hour policy |
-| `callAiCompletion(opts)` | `services/aiService.js` | Internal helper in `aiService.js` | `systemPrompt`, `userPrompt`, `jsonMode` | Returns raw string completion from Groq or Gemini API |
+| `callAiCompletion(opts)` | `services/aiService.js` | Internal helper in `aiService.js` | `systemPrompt`, `userPrompt`, `jsonMode` | Returns raw string completion from Groq Cloud API |
 | `parseNaturalSearch(q)` | `services/aiService.js` | `controllers/listings.js` (`aiSearch`) | Natural language string | Sanitized JSON with structured search filters |
 | `answerPropertyQuery(l, q)` | `services/aiService.js` | `controllers/ai.js` (`propertyChat`) | Listing document & guest question | Factual answer strictly grounded in listing details |
 | `isLoggedIn(req, res, next)` | `middleware.js` | Protected routes | HTTP request & session | Rejects unauthorized guests, saves `redirectUrl` |
@@ -718,7 +718,7 @@ flowchart TD
     App -->|Order Creation & Verification| Razorpay[Razorpay API]
     App -->|Account Verification & Password Reset| Gmail[Google SMTP / Nodemailer]
     App -->|OAuth 2.0 Authentication| GoogleAuth[Google Identity API]
-    App -->|Structured AI Completions| GroqGemini[Groq Llama 3.3 / Google Gemini]
+    App -->|Structured AI Completions| GroqLLM[Groq Llama 3.3 70B]
 ```
 
 1. **Mapbox Geocoding SDK**: Converts textual locations into longitude/latitude coordinates.
@@ -727,10 +727,9 @@ flowchart TD
    - Server initializes `new Razorpay({ key_id, key_secret })`.
    - Orders are created server-side in paise (`price * 100`).
    - Signatures are verified using HMAC-SHA256.
-4. **Groq / Google Gemini AI Engine (`services/aiService.js`)**:
-   - Groq API endpoint: `https://api.groq.com/openai/v1/chat/completions` (model: `llama-3.3-70b-versatile`).
-   - Google Gemini endpoint: `https://generativelanguage.googleapis.com/v1beta/models/...:generateContent`.
-   - Prompts enforce strict guardrails: zero hallucinations, structured JSON Schema mode, and factual grounding.
+4. **Groq Cloud AI Engine (`services/aiService.js`)**:
+   - Groq API endpoint: `https://api.groq.com/openai/v1/chat/completions` (default model: `llama-3.3-70b-versatile`).
+   - Prompts enforce strict guardrails: zero hallucinations, structured JSON mode, and factual grounding.
 
 ---
 
@@ -777,7 +776,7 @@ module.exports.validateListing = async (req, res, next) => {
 ### Prerequisites
 - Node.js (version 20.x or higher)
 - Active MongoDB connection string (MongoDB Atlas or local MongoDB)
-- Third-party accounts for Mapbox, Cloudinary, Razorpay, and Groq/Gemini
+- Third-party accounts for Mapbox, Cloudinary, Razorpay, and Groq Cloud
 
 ### Step-by-Step Local Setup
 
@@ -806,7 +805,6 @@ module.exports.validateListing = async (req, res, next) => {
    CALLBACK_URL=http://localhost:8080/auth/google/callback
    EMAIL_USER=your_email@gmail.com
    EMAIL_PASS=your_gmail_app_password
-   AI_PROVIDER=groq
    AI_API_KEY=gsk_your_groq_api_key
    AI_MODEL=llama-3.3-70b-versatile
    ```
