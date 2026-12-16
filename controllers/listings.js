@@ -547,12 +547,27 @@ async function aiSearch(req, res) {
       return res.redirect("/listings");
     }
 
+    const interpretedQuery = {};
+    if (aiResult.success && aiResult.data) {
+      const p = aiResult.data;
+      if (p.location) interpretedQuery.location = p.location;
+      if (p.maxPrice) interpretedQuery.maxPrice = String(p.maxPrice);
+      if (p.bedrooms !== null && p.bedrooms !== undefined) interpretedQuery.bedrooms = String(p.bedrooms);
+      if (p.furnishing) interpretedQuery.furnishing = p.furnishing;
+      if (p.category) interpretedQuery.category = String(p.category);
+      if (Array.isArray(p.amenities) && p.amenities.length > 0) interpretedQuery.amenities = p.amenities;
+      if (p.keywords) interpretedQuery.keywords = p.keywords;
+    }
+    if (!interpretedQuery.location && conditions.length === 0) {
+      interpretedQuery.location = cleanedQuery;
+    }
+
     res.render("listings/index.ejs", {
       allListings,
       aiSearchQuery: cleanedQuery,
       interpretedTags,
       isAiSearch: true,
-      reqQuery: {},
+      reqQuery: interpretedQuery,
     });
   } catch (error) {
     console.error("AI Search Error:", error);

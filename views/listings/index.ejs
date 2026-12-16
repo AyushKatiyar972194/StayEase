@@ -532,12 +532,47 @@ function updateCompareBar() {
 }
 
 document.addEventListener("DOMContentLoaded", function() {
-  // 1. Fetch Personalized Recommendations
+  // 1. Fetch Personalized Recommendations using active search/filter context
   const recContainer = document.getElementById("recommendations-container");
   const recRow = document.getElementById("recommendations-row");
+  const serverReqQuery = <%- JSON.stringify(typeof reqQuery !== 'undefined' && reqQuery ? reqQuery : {}).replace(/</g, '\\u003c') %>;
 
-  if (recContainer && recRow) {
-    fetch("/api/ai/recommendations")
+  function getActiveSmartMatchParams() {
+    const params = new URLSearchParams();
+    const locInput = document.getElementById("filter-location");
+    const minInput = document.getElementById("filter-min-price");
+    const maxInput = document.getElementById("filter-max-price");
+    const catSelect = document.getElementById("filter-category");
+    const bhkSelect = document.getElementById("filter-bedrooms");
+    const furnSelect = document.getElementById("filter-furnishing");
+
+    const locVal = locInput ? locInput.value.trim() : (serverReqQuery.location || "");
+    const minVal = minInput ? minInput.value.trim() : (serverReqQuery.minPrice || "");
+    const maxVal = maxInput ? maxInput.value.trim() : (serverReqQuery.maxPrice || "");
+    const catVal = catSelect ? catSelect.value.trim() : (serverReqQuery.category || "");
+    const bhkVal = bhkSelect ? bhkSelect.value.trim() : (serverReqQuery.bedrooms || "");
+    const furnVal = furnSelect ? furnSelect.value.trim() : (serverReqQuery.furnishing || "");
+
+    if (locVal) params.set("location", locVal);
+    if (minVal) params.set("minPrice", minVal);
+    if (maxVal) params.set("maxPrice", maxVal);
+    if (catVal) params.set("category", catVal);
+    if (bhkVal) params.set("bedrooms", bhkVal);
+    if (furnVal) params.set("furnishing", furnVal);
+    if (Array.isArray(serverReqQuery.amenities) && serverReqQuery.amenities.length > 0) {
+      serverReqQuery.amenities.forEach(a => params.append("amenities", a));
+    }
+    if (serverReqQuery.keywords) params.set("keywords", serverReqQuery.keywords);
+    return params;
+  }
+
+  function loadSmartMatchRecommendations() {
+    if (!recContainer || !recRow) return;
+    const params = getActiveSmartMatchParams();
+    const qs = params.toString();
+    const url = qs ? `/api/ai/recommendations?${qs}` : "/api/ai/recommendations";
+
+    fetch(url)
       .then(res => res.json())
       .then(data => {
         if (data.success && data.recommendations && data.recommendations.length > 0) {
@@ -559,10 +594,27 @@ document.addEventListener("DOMContentLoaded", function() {
             </div>
           `).join("");
           recContainer.classList.remove("d-none");
+        } else {
+          recRow.innerHTML = "";
+          recContainer.classList.add("d-none");
         }
       })
       .catch(err => console.error("Recommendations Error:", err));
   }
+
+  loadSmartMatchRecommendations();
+
+  // Recalculate Smart Match dynamically when search/filter inputs change
+  let smartMatchTimer = null;
+  ["filter-location", "filter-min-price", "filter-max-price"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", function() {
+        clearTimeout(smartMatchTimer);
+        smartMatchTimer = setTimeout(loadSmartMatchRecommendations, 350);
+      });
+    }
+  });
 
   // 2. Clear Compare Bar
   const btnClearCompare = document.getElementById("btn-clear-compare");

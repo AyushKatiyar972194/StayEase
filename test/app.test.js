@@ -347,3 +347,73 @@ test("HTTP server smoke checks: health, root redirect, login, contact, auth gate
         await new Promise((resolve) => server.close(resolve));
     }
 });
+
+test("Smart Match prioritizes active search criteria over saved preferences and avoids fake defaults", () => {
+    const { buildSmartMatchContext, scoreListingsForSmartMatch } = require("../controllers/ai.js");
+    const { buildListingFilterQuery } = require("../controllers/listings.js");
+
+    const nyFlat = {
+        _id: "ny1",
+        title: "Manhattan Studio",
+        location: "New York",
+        country: "USA",
+        price: 28000,
+        category: 3,
+        bedrooms: 2,
+        amenities: ["WiFi", "Kitchen"]
+    };
+    const noidaFlat = {
+        _id: "nd1",
+        title: "Sector 62 Apartment",
+        location: "Noida",
+        country: "India",
+        price: 12000,
+        category: 3,
+        bedrooms: 2,
+        amenities: ["WiFi"]
+    };
+    const savedPrefs = { preferredLocation: "Noida", maxBudget: 15000 };
+
+    // 1. Search "New York" overrides saved "Noida" preference
+    const nyCtx = buildSmartMatchContext({ location: "New York" }, savedPrefs);
+    assert.equal(nyCtx.hasActiveSearch, true);
+    assert.equal(nyCtx.location, "New York");
+    assert.equal(nyCtx.maxBudget, 15000); // uses saved budget only because search did not provide budget
+    const nyFilter = buildListingFilterQuery({ location: "New York" });
+    assert.ok(nyFilter.$and && nyFilter.$and.length === 1);
+    const nyScored = scoreListingsForSmartMatch([nyFlat], nyCtx);
+    assert.ok(nyScored[0].matchReasons.some(r => r.includes("New York")));
+    assert.ok(!nyScored[0].matchReasons.some(r => r.includes("Noida")));
+
+    // 2. Search "Noida" recommends Noida properties
+    const noidaCtx = buildSmartMatchContext({ location: "Noida" }, {});
+    assert.equal(noidaCtx.hasActiveSearch, true);
+    assert.equal(noidaCtx.location, "Noida");
+    const noidaScored = scoreListingsForSmartMatch([noidaFlat, nyFlat], noidaCtx);
+    assert.equal(noidaScored[0].listing._id, "nd1");
+    assert.ok(noidaScored[0].matchReasons.some(r => r.includes("Noida")));
+
+    // 3. Search "New York" with ₹30,000 budget overrides both saved location & saved ₹15,000 budget
+    const nyBudgetCtx = buildSmartMatchContext({ location: "New York", maxPrice: "30000" }, savedPrefs);
+    assert.equal(nyBudgetCtx.location, "New York");
+    assert.equal(nyBudgetCtx.maxBudget, 30000);
+    const nyBudgetScored = scoreListingsForSmartMatch([nyFlat], nyBudgetCtx);
+    assert.equal(nyBudgetScored[0].score, 100);
+    assert.ok(nyBudgetScored[0].matchReasons.some(r => r.includes("30,000")));
+    assert.ok(nyBudgetScored[0].matchReasons.some(r => r.includes("New York")));
+    assert.ok(!nyBudgetScored[0].matchReasons.some(r => r.includes("Noida")));
+
+    // 4a. Clear filters with saved preferences falls back to saved preferences
+    const clearedWithPrefs = buildSmartMatchContext({}, savedPrefs);
+    assert.equal(clearedWithPrefs.hasActiveSearch, false);
+    assert.equal(clearedWithPrefs.location, "Noida");
+    assert.equal(clearedWithPrefs.maxBudget, 15000);
+
+    // 4b. Clear filters with NO saved preferences does NOT invent Noida or ₹25,000
+    const clearedNoPrefs = buildSmartMatchContext({}, {});
+    assert.equal(clearedNoPrefs.hasActiveSearch, false);
+    assert.equal(clearedNoPrefs.location, null);
+    assert.equal(clearedNoPrefs.maxBudget, null);
+    const emptyScored = scoreListingsForSmartMatch([nyFlat], clearedNoPrefs);
+    assert.ok(!emptyScored[0].matchReasons.some(r => r.includes("Noida")));
+});

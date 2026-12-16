@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
+const { escapeRegex, normalizeStringList } = require("../utils/helpers.js");
+const { buildListingFilterQuery, buildCategoryCondition } = require("./listings.js");
 const { generateListingFromPrompt } = require("../services/aiService.js");
-const { normalizeStringList } = require("../utils/helpers.js");
 
 async function generateListing(req, res) {
     try {
@@ -194,6 +195,159 @@ async function compareProperties(req, res) {
     }
 }
 
+function buildSmartMatchContext(queryParams = {}, userPrefs = {}) {
+    const cleanStr = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+    const cleanNum = (v) => (v !== undefined && v !== null && v !== "" && !isNaN(Number(v)) ? Math.max(0, Number(v)) : null);
+
+    const searchLocation = cleanStr(queryParams.location);
+    let searchMinPrice = cleanNum(queryParams.minPrice);
+    let searchMaxPrice = cleanNum(queryParams.maxPrice);
+    if (searchMinPrice !== null && searchMaxPrice !== null && searchMinPrice > searchMaxPrice) {
+        [searchMinPrice, searchMaxPrice] = [searchMaxPrice, searchMinPrice];
+    }
+    const searchCategory = queryParams.category !== undefined && queryParams.category !== null && String(queryParams.category).trim()
+        ? String(queryParams.category).trim()
+        : null;
+    const searchBedrooms = cleanNum(queryParams.bedrooms);
+    const searchFurnishing = cleanStr(queryParams.furnishing);
+    const searchAmenities = normalizeStringList(queryParams.amenities);
+    const searchKeywords = cleanStr(queryParams.keywords);
+
+    const hasActiveSearch = Boolean(
+        searchLocation ||
+        searchMinPrice !== null ||
+        searchMaxPrice !== null ||
+        searchCategory ||
+        searchBedrooms !== null ||
+        searchFurnishing ||
+        searchAmenities.length > 0 ||
+        searchKeywords
+    );
+
+    const savedLocation = cleanStr(userPrefs.preferredLocation);
+    const savedMaxBudget = cleanNum(userPrefs.maxBudget);
+    const savedCategory = userPrefs.category !== undefined && userPrefs.category !== null && String(userPrefs.category).trim()
+        ? String(userPrefs.category).trim()
+        : null;
+    const savedBedrooms = cleanNum(userPrefs.bedrooms);
+    const savedFurnishing = cleanStr(userPrefs.furnishing);
+    const savedAmenities = normalizeStringList(userPrefs.amenities);
+
+    return {
+        hasActiveSearch,
+        location: searchLocation || savedLocation || null,
+        minBudget: searchMinPrice,
+        maxBudget: searchMaxPrice !== null ? searchMaxPrice : savedMaxBudget,
+        category: searchCategory || savedCategory || null,
+        bedrooms: searchBedrooms !== null ? searchBedrooms : savedBedrooms,
+        furnishing: searchFurnishing || savedFurnishing || null,
+        amenities: searchAmenities.length > 0 ? searchAmenities : savedAmenities,
+        keywords: searchKeywords
+    };
+}
+
+function listingMatchesCategory(listing, targetCategory) {
+    if (!targetCategory) return Boolean(listing.category);
+    const catNum = Number(targetCategory);
+    if (!isNaN(catNum)) {
+        if (Number(listing.category) === catNum) return true;
+        const cond = buildCategoryCondition(catNum);
+        if (cond && Array.isArray(cond.$or)) {
+            return cond.$or.some((clause) => {
+                if (clause.category !== undefined && String(listing.category) === String(clause.category)) return true;
+                if (clause.title instanceof RegExp && listing.title && clause.title.test(listing.title)) return true;
+                if (clause.description instanceof RegExp && listing.description && clause.description.test(listing.description)) return true;
+                return false;
+            });
+        }
+        return false;
+    }
+    const reg = new RegExp(escapeRegex(String(targetCategory)), "i");
+    return Boolean(
+        (listing.category && reg.test(String(listing.category))) ||
+        (listing.title && reg.test(listing.title)) ||
+        (listing.description && reg.test(listing.description))
+    );
+}
+
+function scoreListingsForSmartMatch(listings, context) {
+    return listings.map((listing) => {
+        let score = 0;
+        const matchReasons = [];
+
+        if (context.maxBudget !== null) {
+            if (listing.price && listing.price <= context.maxBudget) {
+                score += 30;
+                matchReasons.push(`Under ₹${context.maxBudget.toLocaleString("en-IN")} budget`);
+            } else if (listing.price) {
+                score += Math.max(0, 30 - Math.floor((listing.price - context.maxBudget) / 1000));
+            }
+        } else if (listing.price) {
+            score += 15;
+        }
+
+        if (context.location) {
+            const locReg = new RegExp(escapeRegex(context.location), "i");
+            const matchesLoc = Boolean(
+                (listing.location && locReg.test(listing.location)) ||
+                (listing.title && locReg.test(listing.title)) ||
+                (listing.country && locReg.test(listing.country)) ||
+                (listing.description && locReg.test(listing.description))
+            );
+            if (matchesLoc) {
+                score += 25;
+                matchReasons.push(`Matches ${context.location} (${listing.location || listing.country || context.location})`);
+            } else if (listing.location) {
+                score += 5;
+            }
+        } else if (listing.location) {
+            score += 15;
+        }
+
+        if (context.category) {
+            if (listingMatchesCategory(listing, context.category)) {
+                score += 15;
+                matchReasons.push("Matches selected home type");
+            }
+        } else if (listing.category) {
+            score += 15;
+        }
+
+        if (context.bedrooms !== null) {
+            const matchesRooms = listing.bedrooms !== undefined && listing.bedrooms !== null && (
+                context.bedrooms >= 3 ? listing.bedrooms >= context.bedrooms : listing.bedrooms === context.bedrooms
+            );
+            if (matchesRooms) {
+                score += 15;
+                matchReasons.push(`${listing.bedrooms} BHK configuration`);
+            }
+        } else if (listing.bedrooms !== undefined && listing.bedrooms !== null) {
+            score += 15;
+            matchReasons.push(`${listing.bedrooms} BHK configuration`);
+        }
+
+        if (context.amenities && context.amenities.length > 0) {
+            const listingAmenities = Array.isArray(listing.amenities) ? listing.amenities : [];
+            const matched = listingAmenities.filter((la) =>
+                context.amenities.some((ca) => new RegExp(escapeRegex(ca), "i").test(la))
+            );
+            if (matched.length > 0) {
+                score += 15;
+                matchReasons.push(`Includes amenities (${matched.slice(0, 2).join(", ")})`);
+            }
+        } else if (Array.isArray(listing.amenities) && listing.amenities.length > 0) {
+            score += 15;
+            matchReasons.push(`Includes amenities (${listing.amenities.slice(0, 2).join(", ")})`);
+        }
+
+        if (matchReasons.length === 0 && listing.location) {
+            matchReasons.push(`Located in ${listing.location}`);
+        }
+
+        return { listing, score, matchReasons };
+    }).sort((a, b) => b.score - a.score);
+}
+
 async function getRecommendations(req, res) {
     try {
         if (mongoose.connection.readyState !== 1) {
@@ -203,56 +357,22 @@ async function getRecommendations(req, res) {
         const Listing = require("../models/listing.js");
         const { generateRecommendationExplanation } = require("../services/aiService.js");
 
-        const allListings = await Listing.find({}).limit(20);
+        const queryParams = req.query || {};
+        const userPref = req.user?.preferences || {};
+        const context = buildSmartMatchContext(queryParams, userPref);
 
-        if (!allListings || allListings.length === 0) {
+        let mongoFilter = {};
+        if (context.hasActiveSearch) {
+            mongoFilter = buildListingFilterQuery(queryParams);
+        }
+
+        const candidateListings = await Listing.find(mongoFilter).limit(20);
+
+        if (!candidateListings || candidateListings.length === 0) {
             return res.json({ success: true, recommendations: [] });
         }
 
-        const userPref = req.user?.preferences || {};
-        const maxBudget = userPref.maxBudget || 25000;
-        const prefLoc = userPref.preferredLocation || "Noida";
-
-        const scoredListings = allListings.map((listing) => {
-            let score = 0;
-            const matchReasons = [];
-
-            if (listing.price && listing.price <= maxBudget) {
-                score += 30;
-                matchReasons.push(`Under ₹${maxBudget.toLocaleString("en-IN")} budget`);
-            } else if (listing.price) {
-                score += Math.max(0, 30 - Math.floor((listing.price - maxBudget) / 1000));
-            }
-
-            if (listing.location && listing.location.toLowerCase().includes(prefLoc.toLowerCase())) {
-                score += 25;
-                matchReasons.push(`Close to preferred location (${listing.location})`);
-            } else if (listing.location) {
-                score += 10;
-            }
-
-            if (listing.category) {
-                score += 15;
-            }
-
-            if (listing.bedrooms !== undefined && listing.bedrooms !== null) {
-                score += 15;
-                matchReasons.push(`${listing.bedrooms} BHK configuration`);
-            }
-
-            if (Array.isArray(listing.amenities) && listing.amenities.length > 0) {
-                score += 15;
-                matchReasons.push(`Includes amenities (${listing.amenities.slice(0, 2).join(", ")})`);
-            }
-
-            return {
-                listing,
-                score,
-                matchReasons
-            };
-        });
-
-        scoredListings.sort((a, b) => b.score - a.score);
+        const scoredListings = scoreListingsForSmartMatch(candidateListings, context);
         const top3 = scoredListings.slice(0, 3);
 
         const recommendations = await Promise.all(
@@ -396,6 +516,8 @@ module.exports = {
     checkListing,
     compareProperties,
     getRecommendations,
+    buildSmartMatchContext,
+    scoreListingsForSmartMatch,
     enhanceReviewController,
     summarizeReviewsController,
     scanFinePrintController,
