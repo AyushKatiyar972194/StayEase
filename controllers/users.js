@@ -4,14 +4,16 @@ const nodemailer = require("nodemailer");
 const { sanitizeRedirectUrl } = require("../utils/helpers.js");
 
 function getMailTransporter() {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  const emailUser = (process.env.EMAIL_USER || "").trim();
+  const emailPass = (process.env.EMAIL_PASS || "").trim();
+  if (!emailUser || !emailPass) {
     return null;
   }
   return nodemailer.createTransport({
     service: "gmail",
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
+      user: emailUser,
+      pass: emailPass
     }
   });
 }
@@ -62,7 +64,7 @@ async function signup(req, res, next) {
         const verificationUrl = `${req.protocol}://${req.get("host")}/verify-email/${verificationToken}`;
         await transporter.sendMail({
           to: registeredUser.email,
-          from: process.env.EMAIL_USER,
+          from: (process.env.EMAIL_USER || "").trim(),
           subject: "Verify your StayEase email address",
           text: `Welcome to StayEase! Please click on the following link to verify your email address:\n\n${verificationUrl}\n\nThis link will expire in 24 hours.\n`
         });
@@ -174,7 +176,7 @@ async function forgotPassword(req, res) {
     try {
       await transporter.sendMail({
         to: user.email,
-        from: process.env.EMAIL_USER,
+        from: (process.env.EMAIL_USER || "").trim(),
         subject: "StayEase Password Reset",
         text: `You requested a password reset for your StayEase account.\n\nClick the following link to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.\n`
       });
